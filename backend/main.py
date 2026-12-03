@@ -32,6 +32,13 @@ PLANETS = {
 "해왕성": "8번째",
 }
 
+CURRENCIES = {
+    "한국": "원",
+    "미국": "달러",
+    "일본": "엔",
+    "중국": "위안",
+    "영국": "파운드",
+}
 # '한국 수도는 어디야?'와 같은 짧은 질문 형식만 받습니다.
 CAPITAL_QUESTION = re.compile(
     r"(대한민국|한국|미국|일본|중국)(?:\s*의)?\s*수도"
@@ -45,15 +52,23 @@ r"(수성|금성|지구|화성|목성|토성|천왕성|해왕성)(?:\s*은|는)?
 r"뭐(?:야|예요|죠)?|알려\s*줘)?\s*[?!.]*"
 )
 
+# '한국 화폐 단위는 뭐야?'와 같은 짧은 질문 형식만 받습니다.
+CURRENCY_QUESTION = re.compile(
+    r"(한국|미국|일본|중국|영국)(?:\s*의)?\s*(?:화폐\s*단위|화폐|통화)"
+    r"(?:\s*[는가])?\s*"
+    r"(?:뭐(?:야|예요|죠)?|무엇(?:이야|인가요|입니까)?|알려\s*줘)?\s*[?!.]*"
+)
+
 class Question(BaseModel):
     question: str
 
 
 @app.post("/chat")
 def chat(data: Question):
-    match =PLANET_QUESTION.fullmatch(data.question.strip())
+    match =CURRENCY_QUESTION.fullmatch(data.question.strip())
     if match:
         country = match.group(1)
-        return {"answer": f"{PLANETS[country]}입니다."}
+        return {"answer": f"{CURRENCIES[country]}입니다."}
 
     return {"answer": "해당 정보가 없습니다."}
+
