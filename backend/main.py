@@ -1,9 +1,35 @@
 # 메인 파이썬
+from datetime import datetime
+import json
+import os
+from pathlib import Path
 import re
+import urllib.error
+import urllib.request
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+
+
+def _load_env_files() -> None:
+    """backend/.env(및 fallback 경로)의 환경변수를 로드합니다."""
+    base_dir = Path(__file__).resolve().parent
+    for env_path in (base_dir / ".env", base_dir / "__pycache__" / ".env"):
+        if not env_path.is_file():
+            continue
+        for raw_line in env_path.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+
+
+_load_env_files()
 
 app = FastAPI()
 app.add_middleware(
@@ -63,12 +89,91 @@ class Question(BaseModel):
     question: str
 
 
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+@app.post("/login")
+def login(data: LoginRequest):
+    email = data.email.strip()
+    password = data.password
+    if not email or not password:
+        raise HTTPException(status_code=400, detail="이메일과 비밀번호를 입력해 주세요.")
+
+
+    #프론트에서 넘어온 이메일 과 진입시간을 작성하는 로그
+    entered_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    print(f"[LOGIN] email={email}, entered_at={entered_at}", flush=True)
+
+    supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    supabase_key = (
+        os.getenv("SUPABASE_KEY") or os.getenv("SUPABASE_ANON_KEY") or ""
+    ).strip()
+    if not supabase_url.startswith(("http://", "https://")) or not supabase_key:
+        raise HTTPException(
+            status_code=500,
+            detail="백엔드에 Supabase 설정(SUPABASE_URL, SUPABASE_KEY)이 없습니다.",
+        )
+
+    token_url = f"{supabase_url}/auth/v1/token?grant_type=password"
+    payload = json.dumps({"email": email, "password": password}).encode("utf-8")
+    request = urllib.request.Request(
+        token_url,
+        data=payload,
+        headers={
+            "apikey": supabase_key,
+            "Content-Type": "application/json",
+        },
+        method="POST",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        error_detail = "아이디(이메일) 또는 비밀번호가 올바르지 않습니다."
+        try:
+            err_body = json.loads(exc.read().decode("utf-8"))
+            msg = err_body.get("error_description") or err_body.get("msg") or ""
+            if "Email not confirmed" in msg:
+                error_detail = "이메일 인증이 완료되지 않았습니다."
+            elif exc.code >= 500:
+                error_detail = "Supabase 인증 서버 오류가 발생했습니다."
+        except Exception:
+            pass
+        raise HTTPException(status_code=401, detail=error_detail)
+    except urllib.error.URLError:
+        raise HTTPException(
+            status_code=502, detail="Supabase 서버에 연결할 수 없습니다."
+        )
+
+    access_token = result.get("access_token")
+    user = result.get("user")
+    if not access_token or not user:
+        raise HTTPException(
+            status_code=401, detail="Supabase 로그인 승인을 받지 못했습니다."
+        )
+
+    return {
+        "approved": True,
+        "access_token": access_token,
+        "user": {"id": user.get("id"), "email": user.get("email")},
+    }
+
+
 @app.post("/chat")
 def chat(data: Question):
-    match =CURRENCY_QUESTION.fullmatch(data.question.strip())
-    if match:
-        country = match.group(1)
-        return {"answer": f"{CURRENCIES[country]}입니다."}
+    question = data.question.strip()
+    for pattern, answers in (
+        (CAPITAL_QUESTION, CAPITALS),
+        (PLANET_QUESTION, PLANETS),
+        (CURRENCY_QUESTION, CURRENCIES),
+    ):
+        match = pattern.fullmatch(question)
+        if match:
+            key = match.group(1)
+            return {"answer": f"{answers[key]}입니다."}
 
     return {"answer": "해당 정보가 없습니다."}
 
