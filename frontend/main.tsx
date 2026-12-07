@@ -231,9 +231,8 @@ function App() {
           <div
             key={label}
             aria-current={index === 0 ? "page" : undefined}
-            className={`border-r px-4 py-1 text-center text-sm last:border-r-0 ${
-              index === 0 ? "bg-blue-300" : "bg-background"
-            }`}
+            className={`border-r px-4 py-1 text-center text-sm last:border-r-0 ${index === 0 ? "bg-blue-300" : "bg-background"
+              }`}
           >
             {label}
           </div>
@@ -270,10 +269,26 @@ function App() {
             {[1, 2, 3].map((card) => (
               <div
                 key={card}
-                role="img"
-                aria-label={`콘텐츠 영역 ${card}`}
-                className="min-h-60 border border-foreground/60"
-              />
+                className={`min-h-60 border border-foreground/60 ${
+                  card === 2
+                    ? "flex items-center justify-center p-4 text-center"
+                    : ""
+                }`}
+              >
+                {card === 2 && (
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <h4 className="m-0">
+                      퀴즈 01. 타이타닉호에 탄 승객은 총 몇 명인가요?
+                    </h4>
+                    <button
+                      type="button"
+                      className="shrink-0 whitespace-nowrap border border-current bg-transparent px-2 py-1 text-sm text-inherit"
+                    >
+                      정답 확인
+                    </button>
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </div>
@@ -293,3 +308,4 @@ function App() {
 }
 
 createRoot(document.getElementById("root")!).render(<App />);
+
