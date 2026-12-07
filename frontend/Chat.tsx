@@ -41,7 +41,7 @@ export function Chat() {
       const { answer }: ChatResponse = await response.json();
       setMessages((previous) => [
         ...previous,
-        { role: "내비서", text: answer },
+        { role: "sanjunior", text: answer },
       ]);
     } catch {
       setMessages((previous) => [
@@ -81,7 +81,7 @@ export function Chat() {
         ))}
         {sending && (
           <p className="text-sm text-muted-foreground">
-            내비서가 답변을 준비하고 있습니다.
+            sanjunior가 답변을 준비하고 있습니다.
           </p>
         )}
       </section>

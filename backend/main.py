@@ -7,7 +7,7 @@ import re
 import urllib.error
 import urllib.request
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -31,12 +31,26 @@ def _load_env_files() -> None:
 
 _load_env_files()
 
+
+def _supabase_config() -> tuple[str, str]:
+    supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+    supabase_key = (
+        os.getenv("SUPABASE_KEY") or os.getenv("SUPABASE_ANON_KEY") or ""
+    ).strip()
+    if not supabase_url.startswith(("http://", "https://")) or not supabase_key:
+        raise HTTPException(
+            status_code=500,
+            detail="백엔드에 Supabase 설정(SUPABASE_URL, SUPABASE_KEY)이 없습니다.",
+        )
+    return supabase_url, supabase_key
+
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
     allow_methods=["POST"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 
 CAPITALS = {
@@ -106,15 +120,7 @@ def login(data: LoginRequest):
     entered_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"[LOGIN] email={email}, entered_at={entered_at}", flush=True)
 
-    supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-    supabase_key = (
-        os.getenv("SUPABASE_KEY") or os.getenv("SUPABASE_ANON_KEY") or ""
-    ).strip()
-    if not supabase_url.startswith(("http://", "https://")) or not supabase_key:
-        raise HTTPException(
-            status_code=500,
-            detail="백엔드에 Supabase 설정(SUPABASE_URL, SUPABASE_KEY)이 없습니다.",
-        )
+    supabase_url, supabase_key = _supabase_config()
 
     token_url = f"{supabase_url}/auth/v1/token?grant_type=password"
     payload = json.dumps({"email": email, "password": password}).encode("utf-8")
@@ -158,6 +164,45 @@ def login(data: LoginRequest):
     return {
         "approved": True,
         "access_token": access_token,
+        "user": {"id": user.get("id"), "email": user.get("email")},
+    }
+
+
+@app.post("/session")
+def verify_session(authorization: str | None = Header(default=None)):
+    scheme, _, access_token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not access_token.strip():
+        raise HTTPException(status_code=401, detail="로그인 상태가 유효하지 않습니다.")
+
+    supabase_url, supabase_key = _supabase_config()
+    request = urllib.request.Request(
+        f"{supabase_url}/auth/v1/user",
+        headers={
+            "apikey": supabase_key,
+            "Authorization": f"Bearer {access_token.strip()}",
+        },
+        method="GET",
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            user = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code >= 500:
+            raise HTTPException(
+                status_code=502, detail="Supabase 인증 서버 오류가 발생했습니다."
+            )
+        raise HTTPException(status_code=401, detail="로그인 상태가 만료되었습니다.")
+    except urllib.error.URLError:
+        raise HTTPException(
+            status_code=502, detail="Supabase 서버에 연결할 수 없습니다."
+        )
+
+    if not isinstance(user, dict) or not user.get("id"):
+        raise HTTPException(status_code=401, detail="로그인 상태가 유효하지 않습니다.")
+
+    return {
+        "approved": True,
         "user": {"id": user.get("id"), "email": user.get("email")},
     }
 
