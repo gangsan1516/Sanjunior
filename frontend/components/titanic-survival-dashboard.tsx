@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Ship } from "lucide-react";
+import { getApiBaseUrl } from "@/lib/api";
 
 const modelScores = [
   { name: "Logistic Regression", score: 79 },
@@ -8,12 +9,7 @@ const modelScores = [
   { name: "KNN", score: 75 },
 ];
 
-const datasetSummary = [
-  { label: "학습 데이터", value: "891명" },
-  { label: "테스트 데이터", value: "418명" },
-  { label: "학습 데이터 생존자", value: "342명" },
-  { label: "생존율", value: "38.4%" },
-];
+type DatasetSummaryItem = { label: string; value: number };
 
 const inputClassName =
   "mt-1 h-10 w-full rounded-lg border border-white/15 bg-[#111111] px-3 text-sm text-white focus-visible:outline-2 focus-visible:outline-cyan-300";
@@ -24,6 +20,29 @@ export function TitanicSurvivalDashboard() {
   const [passengerClass, setPassengerClass] = useState("1");
   const [prediction, setPrediction] = useState("생존");
   const [hasPredicted, setHasPredicted] = useState(false);
+  const [datasetSummary, setDatasetSummary] = useState<DatasetSummaryItem[]>(
+    []
+  );
+  const [summaryError, setSummaryError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const apiBaseUrl = getApiBaseUrl();
+    if (!apiBaseUrl) {
+      setSummaryError("백엔드 서버 주소(VITE_API_BASE_URL)가 설정되지 않았습니다.");
+      return;
+    }
+
+    fetch(`${apiBaseUrl}/titanic`)
+      .then((response) => {
+        if (!response.ok) throw new Error();
+        return response.json();
+      })
+      .then((data: { datasetSummary?: DatasetSummaryItem[] }) => {
+        if (!Array.isArray(data.datasetSummary)) throw new Error();
+        setDatasetSummary(data.datasetSummary);
+      })
+      .catch(() => setSummaryError("데이터 요약을 불러오지 못했습니다."));
+  }, []);
 
   function handlePredict(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,6 +88,11 @@ export function TitanicSurvivalDashboard() {
         <li>4. 생존 예측</li>
       </ol>
 
+      {summaryError && (
+        <p role="alert" className="mt-4 text-xs text-rose-400">
+          {summaryError}
+        </p>
+      )}
       <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {datasetSummary.map((item) => (
           <div

@@ -11,6 +11,8 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from titanic.controller.titanic_controller import router as titanic_router
+
 
 def _load_env_files() -> None:
     """backend/.env(및 fallback 경로)의 환경변수를 로드합니다."""
@@ -77,6 +79,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+app.include_router(titanic_router)
 
 
 @app.get("/")

@@ -392,12 +392,15 @@ function EmptyRemote() {
           >
             <Code2 className="size-5" />
           </button>
-          <span
-            aria-hidden="true"
-            className="flex size-9 items-center justify-center text-muted-foreground"
+          <a
+            href="https://naebiseo.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Naebiseo 바로가기"
+            className={socialLinkClassName}
           >
-            <BookOpen className="size-5" />
-          </span>
+            <BookOpen aria-hidden="true" className="size-5" />
+          </a>
         </div>
         <div className="mt-auto flex flex-col items-center gap-0.5">
           <a
