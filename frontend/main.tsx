@@ -3,6 +3,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { LoginForm } from "@/components/login-form";
+import { TitanicSurvivalDashboard } from "@/components/titanic-survival-dashboard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getApiBaseUrl } from "@/lib/api";
@@ -21,11 +22,13 @@ import {
   Home,
   Languages,
   Mail,
+  Moon,
   Network,
   Orbit,
   PanelsTopLeft,
   Paperclip,
   Sparkles,
+  Sun,
   Triangle,
   X,
 } from "lucide-react";
@@ -551,20 +554,24 @@ type AppNavigationProps = {
   authenticated: boolean;
   checkingSession: boolean;
   currentPath: string;
+  isDarkMode: boolean;
   onHome: () => void;
   onLogin: () => void;
   onLogout: () => void;
   onTitanic: () => void;
+  onToggleTheme: () => void;
 };
 
 function AppNavigation({
   authenticated,
   checkingSession,
   currentPath,
+  isDarkMode,
   onHome,
   onLogin,
   onLogout,
   onTitanic,
+  onToggleTheme,
 }: AppNavigationProps) {
   return (
     <>
@@ -608,6 +615,20 @@ function AppNavigation({
             className="pl-9"
           />
         </div>
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          aria-label={isDarkMode ? "라이트 모드로 전환" : "다크 모드로 전환"}
+          aria-pressed={isDarkMode}
+          onClick={onToggleTheme}
+        >
+          {isDarkMode ? (
+            <Sun aria-hidden="true" className="size-4" />
+          ) : (
+            <Moon aria-hidden="true" className="size-4" />
+          )}
+        </Button>
         <Button
           variant="outline"
           className="lg:ml-10"
@@ -660,8 +681,34 @@ function AppNavigation({
   );
 }
 
+function TitanicHero() {
+  return (
+    <section
+      aria-label="타이타닉 영화 포스터"
+      className="relative min-h-[420px] overflow-hidden rounded-2xl border bg-black shadow-xl"
+    >
+      <img
+        src="/titanic-poster.png"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-xl"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-r from-black/50 via-black/10 to-black/50"
+      />
+      <img
+        src="/titanic-poster.png"
+        alt="타이타닉 영화 포스터"
+        className="relative mx-auto h-full max-h-[760px] w-auto max-w-[90%] object-contain drop-shadow-2xl"
+      />
+    </section>
+  );
+}
+
 function App() {
   const [page, setPage] = useState<Page>("home");
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const [currentPath, setCurrentPath] = useState(() =>
     decodeURIComponent(window.location.pathname)
   );
@@ -670,6 +717,10 @@ function App() {
   const [sessionError, setSessionError] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(false);
   const [loggingIn, setLoggingIn] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", isDarkMode);
+  }, [isDarkMode]);
 
   useEffect(() => {
     function syncPath() {
@@ -809,15 +860,21 @@ function App() {
     setCurrentPath(TITANIC_PATH);
   }
 
+  function handleToggleTheme() {
+    setIsDarkMode((current) => !current);
+  }
+
   const navigation = (
     <AppNavigation
       authenticated={authenticated}
       checkingSession={checkingSession}
       currentPath={currentPath}
+      isDarkMode={isDarkMode}
       onHome={handleHomeNavigation}
       onLogin={handleLoginNavigation}
       onLogout={handleLogout}
       onTitanic={handleTitanicNavigation}
+      onToggleTheme={handleToggleTheme}
     />
   );
 
@@ -826,6 +883,10 @@ function App() {
       <main className="flex min-h-svh w-full flex-col bg-background pl-20 pr-4 py-6">
         <EmptyRemote />
         {navigation}
+        <div className="mx-auto mt-6 grid w-full max-w-[1180px] items-stretch gap-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <TitanicHero />
+          <TitanicSurvivalDashboard />
+        </div>
       </main>
     );
   }
@@ -900,26 +961,8 @@ function App() {
             {[1, 2, 3].map((card) => (
               <div
                 key={card}
-                className={`min-h-60 border border-foreground/60 ${
-                  card === 2
-                    ? "flex items-center justify-center p-4 text-center"
-                    : ""
-                }`}
-              >
-                {card === 2 && (
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <h4 className="m-0">
-                      퀴즈 01. 타이타닉호에 탄 승객은 총 몇 명인가요?
-                    </h4>
-                    <button
-                      type="button"
-                      className="shrink-0 whitespace-nowrap border border-current bg-transparent px-2 py-1 text-sm text-inherit"
-                    >
-                      정답 확인
-                    </button>
-                  </div>
-                )}
-              </div>
+                className="min-h-60 border border-foreground/60"
+              />
             ))}
           </div>
         </div>
