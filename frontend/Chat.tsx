@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getApiBaseUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 type Message = { role: string; text: string };
@@ -31,7 +32,19 @@ export function Chat() {
     setSending(true);
 
     try {
-      const response = await fetch("http://127.0.0.1:8080/chat", {
+      const apiBaseUrl = getApiBaseUrl();
+      if (!apiBaseUrl) {
+        setMessages((previous) => [
+          ...previous,
+          {
+            role: "오류",
+            text: "백엔드 서버 주소(VITE_API_BASE_URL)가 설정되지 않았습니다.",
+          },
+        ]);
+        return;
+      }
+
+      const response = await fetch(`${apiBaseUrl}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: text }),

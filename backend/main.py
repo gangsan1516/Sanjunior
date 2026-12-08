@@ -45,13 +45,43 @@ def _supabase_config() -> tuple[str, str]:
     return supabase_url, supabase_key
 
 
+def _cors_settings() -> tuple[list[str], str | None]:
+    """허용할 CORS origin 목록과 정규식을 반환합니다."""
+    origins = [
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        "https://www.sanjunior.com",
+    ]
+    raw_origins = os.getenv("CORS_ORIGINS", "")
+    extra_origins = [
+        item.strip().rstrip("/") for item in raw_origins.split(",") if item.strip()
+    ]
+    for origin in extra_origins:
+        if origin not in origins:
+            origins.append(origin)
+
+    origin_regex = os.getenv("CORS_ORIGIN_REGEX", "").strip()
+    if not origin_regex and not extra_origins:
+        origin_regex = r"https://[a-zA-Z0-9-]+\.vercel\.app"
+
+    return origins, origin_regex or None
+
+
+_cors_origins, _cors_origin_regex = _cors_settings()
+
 app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
-    allow_methods=["POST"],
+    allow_origins=_cors_origins,
+    allow_origin_regex=_cors_origin_regex,
+    allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+
+@app.get("/")
+def health():
+    return {"status": "ok"}
 
 CAPITALS = {
     "한국": "서울",
