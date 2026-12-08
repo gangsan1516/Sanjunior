@@ -547,6 +547,119 @@ function EmptyRemote() {
   );
 }
 
+type AppNavigationProps = {
+  authenticated: boolean;
+  checkingSession: boolean;
+  currentPath: string;
+  onHome: () => void;
+  onLogin: () => void;
+  onLogout: () => void;
+  onTitanic: () => void;
+};
+
+function AppNavigation({
+  authenticated,
+  checkingSession,
+  currentPath,
+  onHome,
+  onLogin,
+  onLogout,
+  onTitanic,
+}: AppNavigationProps) {
+  return (
+    <>
+      <header className="flex w-full items-center gap-3 lg:ml-[14%] lg:mr-auto lg:w-[830px] lg:gap-6">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="홈으로 이동"
+          onClick={onHome}
+        >
+          <svg
+            aria-hidden="true"
+            className="size-6"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+          >
+            <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8" />
+          </svg>
+        </Button>
+        <span>Sanjunior</span>
+        <div className="relative min-w-0 flex-1">
+          <svg
+            aria-hidden="true"
+            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="2"
+            viewBox="0 0 24 24"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-4-4" />
+          </svg>
+          <Input
+            aria-label="검색"
+            placeholder="search"
+            className="pl-9"
+          />
+        </div>
+        <Button
+          variant="outline"
+          className="lg:ml-10"
+          disabled={checkingSession}
+          onClick={authenticated ? onLogout : onLogin}
+        >
+          {checkingSession
+            ? "확인 중..."
+            : authenticated
+              ? "로그아웃"
+              : "로그인"}
+        </Button>
+      </header>
+      <div
+        role="group"
+        aria-label="메인 메뉴"
+        className="mt-5 grid w-full grid-cols-3 overflow-hidden rounded-md border lg:ml-[19%] lg:mr-auto lg:w-[650px]"
+      >
+        {["One", "Two", "Three"].map((label, index) => {
+          const className =
+            "border-r bg-background px-4 py-1 text-center text-sm last:border-r-0";
+
+          if (index === 0) {
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-current={currentPath === TITANIC_PATH ? "page" : undefined}
+                onClick={onTitanic}
+                className={`flex w-full flex-col items-center ${className} focus-visible:outline-2 focus-visible:outline-ring`}
+              >
+                <img
+                  src="/ship-icon.png"
+                  alt=""
+                  className="mx-auto h-5 w-8 object-contain"
+                />
+                <span className="text-[10px] leading-3">타이타닉</span>
+              </button>
+            );
+          }
+
+          return (
+            <div key={label} className={className}>
+              {label}
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 function App() {
   const [page, setPage] = useState<Page>("home");
   const [currentPath, setCurrentPath] = useState(() =>
@@ -677,32 +790,67 @@ function App() {
     setPage("home");
   }
 
+  function handleHomeNavigation() {
+    if (currentPath === TITANIC_PATH) {
+      window.history.pushState(null, "", "/");
+      setCurrentPath("/");
+    }
+    setPage("home");
+  }
+
+  function handleLoginNavigation() {
+    setLoginError(null);
+    setSessionError(null);
+    setPage("login");
+  }
+
+  function handleTitanicNavigation() {
+    window.history.pushState(null, "", TITANIC_PATH);
+    setCurrentPath(TITANIC_PATH);
+  }
+
+  const navigation = (
+    <AppNavigation
+      authenticated={authenticated}
+      checkingSession={checkingSession}
+      currentPath={currentPath}
+      onHome={handleHomeNavigation}
+      onLogin={handleLoginNavigation}
+      onLogout={handleLogout}
+      onTitanic={handleTitanicNavigation}
+    />
+  );
+
   if (currentPath === TITANIC_PATH) {
     return (
-      <main className="min-h-svh bg-background">
+      <main className="flex min-h-svh w-full flex-col bg-background pl-20 pr-4 py-6">
         <EmptyRemote />
+        {navigation}
       </main>
     );
   }
 
   if (page === "login") {
     return (
-      <main className="flex min-h-svh w-full flex-col items-center justify-center gap-4 pl-20 pr-6 py-6 md:pr-10 md:py-10">
+      <main className="flex min-h-svh w-full flex-col pl-20 pr-6 py-6 md:pr-10">
         <EmptyRemote />
-        <div className="w-full max-w-sm">
-          <Button
-            variant="outline"
-            className="mb-4"
-            onClick={() => setPage("home")}
-            disabled={loggingIn}
-          >
-            홈으로
-          </Button>
-          <LoginForm
-            onLogin={handleLogin}
-            error={loginError}
-            loading={loggingIn}
-          />
+        {navigation}
+        <div className="flex flex-1 items-center justify-center py-6">
+          <div className="w-full max-w-sm">
+            <Button
+              variant="outline"
+              className="mb-4"
+              onClick={handleHomeNavigation}
+              disabled={loggingIn}
+            >
+              홈으로
+            </Button>
+            <LoginForm
+              onLogin={handleLogin}
+              error={loginError}
+              loading={loggingIn}
+            />
+          </div>
         </div>
       </main>
     );
@@ -711,66 +859,7 @@ function App() {
   return (
     <main className="flex min-h-svh w-full flex-col pl-20 pr-4 py-6">
       <EmptyRemote />
-      <header className="flex w-full items-center gap-3 lg:ml-[14%] lg:mr-auto lg:w-[830px] lg:gap-6">
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="홈으로 이동"
-          onClick={() => setPage("home")}
-        >
-          <svg
-            aria-hidden="true"
-            className="size-6"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-          >
-            <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8" />
-          </svg>
-        </Button>Sanjunior
-        <div className="relative min-w-0 flex-1">
-          <svg
-            aria-hidden="true"
-            className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-          <Input
-            aria-label="검색"
-            placeholder="search"
-            className="pl-9"
-          />
-        </div>
-        <Button
-          variant="outline"
-          className="lg:ml-10"
-          disabled={checkingSession}
-          onClick={() => {
-            if (authenticated) {
-              handleLogout();
-              return;
-            }
-            setLoginError(null);
-            setSessionError(null);
-            setPage("login");
-          }}
-        >
-          {checkingSession
-            ? "확인 중..."
-            : authenticated
-              ? "로그아웃"
-              : "로그인"}
-        </Button>
-      </header>
+      {navigation}
 
       {sessionError && (
         <p
@@ -780,45 +869,6 @@ function App() {
           {sessionError}
         </p>
       )}
-
-      <div
-        role="group"
-        aria-label="메인 메뉴"
-        className="mt-5 grid w-full grid-cols-3 overflow-hidden rounded-md border lg:ml-[19%] lg:mr-auto lg:w-[650px]"
-      >
-        {["One", "Two", "Three"].map((label, index) => {
-          const className =
-            "border-r bg-background px-4 py-1 text-center text-sm last:border-r-0";
-
-          if (index === 0) {
-            return (
-              <button
-                key={label}
-                type="button"
-                aria-current="page"
-                onClick={() => {
-                  window.history.pushState(null, "", TITANIC_PATH);
-                  setCurrentPath(TITANIC_PATH);
-                }}
-                className={`flex w-full flex-col items-center ${className} focus-visible:outline-2 focus-visible:outline-ring`}
-              >
-                <img
-                  src="/ship-icon.png"
-                  alt=""
-                  className="mx-auto h-5 w-8 object-contain"
-                />
-                <span className="text-[10px] leading-3">타이타닉</span>
-              </button>
-            );
-          }
-
-          return (
-            <div key={label} className={className}>
-              {label}
-            </div>
-          );
-        })}
-      </div>
 
       <section className="mt-10 grid gap-8 lg:ml-[19%] lg:mr-4 lg:grid-cols-[minmax(0,1fr)_180px] lg:gap-10">
         <div>
