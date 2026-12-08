@@ -14,10 +14,12 @@ import {
   Code2,
   Container,
   Copy,
+  Database,
   FileText,
   GraduationCap,
   Hexagon,
   Home,
+  Languages,
   Mail,
   Network,
   Orbit,
@@ -329,6 +331,16 @@ function EmptyRemote() {
       name: "AWS",
       href: "https://aws.amazon.com/",
       icon: <Network aria-hidden="true" className="size-5 text-slate-700" />,
+    },
+    {
+      name: "Supabase",
+      href: "https://supabase.com/",
+      icon: <Database aria-hidden="true" className="size-5 text-emerald-600" />,
+    },
+    {
+      name: "Langcook",
+      href: "https://langcook.com/",
+      icon: <Languages aria-hidden="true" className="size-5 text-blue-600" />,
     },
   ];
 
