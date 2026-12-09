@@ -3,6 +3,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import { LoginForm } from "@/components/login-form";
+import { SajuDashboard } from "@/components/saju-dashboard";
 import { TitanicSurvivalDashboard } from "@/components/titanic-survival-dashboard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,6 +49,7 @@ type SessionResponse = {
 type Page = "home" | "login";
 
 const TITANIC_PATH = "/타이타닉";
+const SAJU_PATH = "/사주풀이";
 const CONTACT_EMAIL = "rkdtks000@gmail.com";
 
 function EmailComposer({ onClose }: { onClose: () => void }) {
@@ -562,6 +564,7 @@ type AppNavigationProps = {
   onLogin: () => void;
   onLogout: () => void;
   onTitanic: () => void;
+  onTwo: () => void;
   onToggleTheme: () => void;
 };
 
@@ -574,6 +577,7 @@ function AppNavigation({
   onLogin,
   onLogout,
   onTitanic,
+  onTwo,
   onToggleTheme,
 }: AppNavigationProps) {
   return (
@@ -648,9 +652,9 @@ function AppNavigation({
       <div
         role="group"
         aria-label="메인 메뉴"
-        className="mt-5 grid w-full grid-cols-3 overflow-hidden rounded-md border lg:ml-[19%] lg:mr-auto lg:w-[650px]"
+        className="mt-5 grid w-full grid-cols-5 overflow-hidden rounded-md border lg:ml-[19%] lg:mr-auto lg:w-[650px]"
       >
-        {["One", "Two", "Three"].map((label, index) => {
+        {["One", "Two", "Three", "Four", "Five"].map((label, index) => {
           const className =
             "border-r bg-background px-4 py-1 text-center text-sm last:border-r-0";
 
@@ -666,9 +670,28 @@ function AppNavigation({
                 <img
                   src="/ship-icon.png"
                   alt=""
-                  className="mx-auto h-5 w-8 object-contain"
+                  className="mx-auto h-5 w-8 object-contain dark:invert"
                 />
                 <span className="text-[10px] leading-3">타이타닉</span>
+              </button>
+            );
+          }
+
+          if (index === 1) {
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-current={currentPath === SAJU_PATH ? "page" : undefined}
+                onClick={onTwo}
+                className={`flex w-full flex-col items-center ${className} focus-visible:outline-2 focus-visible:outline-ring`}
+              >
+                <img
+                  src="/tiger-icon.png"
+                  alt=""
+                  className="mx-auto h-5 w-8 object-contain dark:invert"
+                />
+                <span className="text-[10px] leading-3">사주풀이</span>
               </button>
             );
           }
@@ -845,7 +868,7 @@ function App() {
   }
 
   function handleHomeNavigation() {
-    if (currentPath === TITANIC_PATH) {
+    if (currentPath === TITANIC_PATH || currentPath === SAJU_PATH) {
       window.history.pushState(null, "", "/");
       setCurrentPath("/");
     }
@@ -863,6 +886,11 @@ function App() {
     setCurrentPath(TITANIC_PATH);
   }
 
+  function handleTwoNavigation() {
+    window.history.pushState(null, "", SAJU_PATH);
+    setCurrentPath(SAJU_PATH);
+  }
+
   function handleToggleTheme() {
     setIsDarkMode((current) => !current);
   }
@@ -877,9 +905,22 @@ function App() {
       onLogin={handleLoginNavigation}
       onLogout={handleLogout}
       onTitanic={handleTitanicNavigation}
+      onTwo={handleTwoNavigation}
       onToggleTheme={handleToggleTheme}
     />
   );
+
+  if (currentPath === SAJU_PATH) {
+    return (
+      <main className="flex min-h-svh w-full flex-col bg-background pl-20 pr-4 py-6">
+        <EmptyRemote />
+        {navigation}
+        <div className="mx-auto mt-6 w-full max-w-[720px]">
+          <SajuDashboard />
+        </div>
+      </main>
+    );
+  }
 
   if (currentPath === TITANIC_PATH) {
     return (

@@ -9,7 +9,12 @@ const modelScores = [
   { name: "KNN", score: 75 },
 ];
 
-type DatasetSummaryItem = { label: string; value: number };
+type DatasetSummaryItem = { label: string; value: string };
+type TitanicSummary = {
+  trainCount: number;
+  testCount: number;
+  survivorCount: number;
+};
 
 const inputClassName =
   "mt-1 h-10 w-full rounded-lg border border-white/15 bg-[#111111] px-3 text-sm text-white focus-visible:outline-2 focus-visible:outline-cyan-300";
@@ -32,14 +37,30 @@ export function TitanicSurvivalDashboard() {
       return;
     }
 
-    fetch(`${apiBaseUrl}/titanic`)
+    fetch(`${apiBaseUrl}/titanic/summary`)
       .then((response) => {
         if (!response.ok) throw new Error();
         return response.json();
       })
-      .then((data: { datasetSummary?: DatasetSummaryItem[] }) => {
-        if (!Array.isArray(data.datasetSummary)) throw new Error();
-        setDatasetSummary(data.datasetSummary);
+      .then((data: Partial<TitanicSummary>) => {
+        const { trainCount, testCount, survivorCount } = data;
+        if (
+          typeof trainCount !== "number" ||
+          typeof testCount !== "number" ||
+          typeof survivorCount !== "number" ||
+          trainCount === 0
+        ) {
+          throw new Error();
+        }
+        setDatasetSummary([
+          { label: "학습 데이터", value: `${trainCount}명` },
+          { label: "테스트 데이터", value: `${testCount}명` },
+          { label: "학습 데이터 생존자", value: `${survivorCount}명` },
+          {
+            label: "생존율",
+            value: `${((survivorCount / trainCount) * 100).toFixed(1)}%`,
+          },
+        ]);
       })
       .catch(() => setSummaryError("데이터 요약을 불러오지 못했습니다."));
   }, []);

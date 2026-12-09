@@ -1,15 +1,8 @@
-from pydantic import BaseModel
+
+class TitanicModel: 
+    def __init__(self):
+     pass
 
 
-class TitanicModel():
+        
 
- pass
-
-
-class DatasetSummaryItem(BaseModel):
-    label: str
-    value: int
-
-
-class DatasetSummaryResponse(BaseModel):
-    datasetSummary: list[DatasetSummaryItem]
