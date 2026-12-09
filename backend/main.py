@@ -53,6 +53,8 @@ def _cors_settings() -> tuple[list[str], str | None]:
     origins = [
         "http://127.0.0.1:5173",
         "http://localhost:5173",
+        "http://127.0.0.1:3000",
+        "http://localhost:3000",
         "https://www.sanjunior.com",
     ]
     raw_origins = os.getenv("CORS_ORIGINS", "")

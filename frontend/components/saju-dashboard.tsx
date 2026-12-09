@@ -1,4 +1,18 @@
+"use client";
+
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getApiBaseUrl } from "@/lib/api";
 
 type Pillar = {
@@ -16,8 +30,7 @@ type SajuResult = {
   summary: string;
 };
 
-const inputClassName =
-  "mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-ring";
+const fieldClassName = "mt-1 h-10 w-full";
 
 function isSajuResult(data: unknown): data is SajuResult {
   const value = data as Partial<SajuResult> | null;
@@ -47,7 +60,7 @@ export function SajuDashboard() {
 
     const apiBaseUrl = getApiBaseUrl();
     if (!apiBaseUrl) {
-      setError("백엔드 서버 주소(VITE_API_BASE_URL)가 설정되지 않았습니다.");
+      setError("백엔드 서버 주소(NEXT_PUBLIC_API_BASE_URL)가 설정되지 않았습니다.");
       return;
     }
 
@@ -83,9 +96,11 @@ export function SajuDashboard() {
     >
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
         <div className="flex min-w-0 items-center gap-3">
-          <img
+          <Image
             src="/tiger-icon.png"
             alt=""
+            width={28}
+            height={28}
             className="size-7 shrink-0 object-contain dark:invert"
           />
           <div className="min-w-0">
@@ -103,69 +118,83 @@ export function SajuDashboard() {
       </header>
 
       <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={handleSubmit}>
-        <label className="block text-xs">
-          생년월일
-          <input
-            className={inputClassName}
+        <div className="text-xs">
+          <Label htmlFor="saju-birth-date" className="text-xs font-normal">
+            생년월일
+          </Label>
+          <Input
+            id="saju-birth-date"
+            className={fieldClassName}
             type="date"
             required
             value={birthDate}
             onChange={(event) => setBirthDate(event.target.value)}
           />
-        </label>
-        <label className="block text-xs">
-          양력/음력
-          <select
-            className={inputClassName}
-            value={calendar}
-            onChange={(event) =>
-              setCalendar(event.target.value === "lunar" ? "lunar" : "solar")
-            }
-          >
-            <option value="solar">양력</option>
-            <option value="lunar">음력</option>
-          </select>
-        </label>
+        </div>
         <div className="text-xs">
-          <label htmlFor="saju-birth-time">태어난 시간</label>
-          <input
+          <Label htmlFor="saju-calendar" className="text-xs font-normal">
+            양력/음력
+          </Label>
+          <Select
+            value={calendar}
+            onValueChange={(value) => setCalendar(value === "lunar" ? "lunar" : "solar")}
+          >
+            <SelectTrigger id="saju-calendar" className={fieldClassName}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="solar">양력</SelectItem>
+              <SelectItem value="lunar">음력</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="text-xs">
+          <Label htmlFor="saju-birth-time" className="text-xs font-normal">
+            태어난 시간
+          </Label>
+          <Input
             id="saju-birth-time"
-            className={`${inputClassName} disabled:opacity-40`}
+            className={fieldClassName}
             type="time"
             required={!timeUnknown}
             disabled={timeUnknown}
             value={birthTime}
             onChange={(event) => setBirthTime(event.target.value)}
           />
-          <label className="mt-1 flex items-center gap-1.5 text-muted-foreground">
-            <input
-              type="checkbox"
+          <div className="mt-1 flex items-center gap-1.5">
+            <Checkbox
+              id="saju-time-unknown"
               checked={timeUnknown}
-              onChange={(event) => setTimeUnknown(event.target.checked)}
+              onCheckedChange={(checked) => setTimeUnknown(checked === true)}
             />
-            시간 모름
-          </label>
+            <Label
+              htmlFor="saju-time-unknown"
+              className="text-xs font-normal text-muted-foreground"
+            >
+              시간 모름
+            </Label>
+          </div>
         </div>
-        <label className="block text-xs">
-          성별
-          <select
-            className={inputClassName}
+        <div className="text-xs">
+          <Label htmlFor="saju-gender" className="text-xs font-normal">
+            성별
+          </Label>
+          <Select
             value={gender}
-            onChange={(event) =>
-              setGender(event.target.value === "male" ? "male" : "female")
-            }
+            onValueChange={(value) => setGender(value === "male" ? "male" : "female")}
           >
-            <option value="female">여성</option>
-            <option value="male">남성</option>
-          </select>
-        </label>
-        <button
-          type="submit"
-          disabled={loading}
-          className="h-10 w-full rounded-lg bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60 sm:col-span-2"
-        >
+            <SelectTrigger id="saju-gender" className={fieldClassName}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="female">여성</SelectItem>
+              <SelectItem value="male">남성</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <Button type="submit" disabled={loading} className="h-10 w-full sm:col-span-2">
           {loading ? "불러오는 중..." : "사주 보기"}
-        </button>
+        </Button>
       </form>
 
       {error && (

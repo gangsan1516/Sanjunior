@@ -1,7 +1,11 @@
-# Vite / React
+# Node
 node_modules/
 dist/
-.vite/
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
 
 # Python / FastAPI
 __pycache__/

@@ -6,10 +6,10 @@ function isLocalHostname(hostname: string): boolean {
 
 /**
  * 백엔드 API 기본 URL을 반환합니다.
- * 배포 환경에서 VITE_API_BASE_URL이 누락되거나 유효하지 않으면 null을 반환합니다.
+ * 배포 환경에서 NEXT_PUBLIC_API_BASE_URL이 누락되거나 유효하지 않으면 null을 반환합니다.
  */
 export function getApiBaseUrl(): string | null {
-  const configured = import.meta.env.VITE_API_BASE_URL?.trim().replace(
+  const configured = process.env.NEXT_PUBLIC_API_BASE_URL?.trim().replace(
     /\/+$/,
     ""
   );
@@ -25,7 +25,7 @@ export function getApiBaseUrl(): string | null {
   }
 
   if (
-    import.meta.env.DEV ||
+    process.env.NODE_ENV === "development" ||
     (typeof window !== "undefined" && isLocalHostname(window.location.hostname))
   ) {
     return LOCAL_API_BASE_URL;

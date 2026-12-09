@@ -1,5 +1,17 @@
+"use client";
+
 import { useEffect, useState, type FormEvent } from "react";
 import { Ship } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { getApiBaseUrl } from "@/lib/api";
 
 const modelScores = [
@@ -16,8 +28,8 @@ type TitanicSummary = {
   survivorCount: number;
 };
 
-const inputClassName =
-  "mt-1 h-10 w-full rounded-lg border border-white/15 bg-[#111111] px-3 text-sm text-white focus-visible:outline-2 focus-visible:outline-cyan-300";
+const fieldClassName =
+  "mt-1 h-10 w-full border-white/15 bg-[#111111] text-white dark:bg-[#111111] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50";
 
 export function TitanicSurvivalDashboard() {
   const [gender, setGender] = useState<"female" | "male">("female");
@@ -32,12 +44,11 @@ export function TitanicSurvivalDashboard() {
 
   useEffect(() => {
     const apiBaseUrl = getApiBaseUrl();
-    if (!apiBaseUrl) {
-      setSummaryError("백엔드 서버 주소(VITE_API_BASE_URL)가 설정되지 않았습니다.");
-      return;
-    }
+    const summaryRequest = apiBaseUrl
+      ? fetch(`${apiBaseUrl}/titanic/summary`)
+      : Promise.reject(new Error("missing api base url"));
 
-    fetch(`${apiBaseUrl}/titanic/summary`)
+    summaryRequest
       .then((response) => {
         if (!response.ok) throw new Error();
         return response.json();
@@ -62,7 +73,13 @@ export function TitanicSurvivalDashboard() {
           },
         ]);
       })
-      .catch(() => setSummaryError("데이터 요약을 불러오지 못했습니다."));
+      .catch(() =>
+        setSummaryError(
+          apiBaseUrl
+            ? "데이터 요약을 불러오지 못했습니다."
+            : "백엔드 서버 주소(NEXT_PUBLIC_API_BASE_URL)가 설정되지 않았습니다."
+        )
+      );
   }, []);
 
   function handlePredict(event: FormEvent<HTMLFormElement>) {
@@ -161,48 +178,58 @@ export function TitanicSurvivalDashboard() {
             내가 타이타닉에 탑승했다면?
           </p>
           <form className="mt-3 space-y-2" onSubmit={handlePredict}>
-            <label className="block text-xs">
-              성별
-              <select
-                className={inputClassName}
+            <div className="text-xs">
+              <Label htmlFor="titanic-gender" className="text-xs font-normal">
+                성별
+              </Label>
+              <Select
                 value={gender}
-                onChange={(event) =>
-                  setGender(event.target.value === "male" ? "male" : "female")
-                }
+                onValueChange={(value) => setGender(value === "male" ? "male" : "female")}
               >
-                <option value="female">여성</option>
-                <option value="male">남성</option>
-              </select>
-            </label>
-            <label className="block text-xs">
-              나이
-              <input
-                className={inputClassName}
+                <SelectTrigger id="titanic-gender" className={fieldClassName}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="female">여성</SelectItem>
+                  <SelectItem value="male">남성</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="text-xs">
+              <Label htmlFor="titanic-age" className="text-xs font-normal">
+                나이
+              </Label>
+              <Input
+                id="titanic-age"
+                className={fieldClassName}
                 type="number"
                 min="0"
                 max="100"
                 value={age}
                 onChange={(event) => setAge(event.target.value)}
               />
-            </label>
-            <label className="block text-xs">
-              객실 등급
-              <select
-                className={inputClassName}
-                value={passengerClass}
-                onChange={(event) => setPassengerClass(event.target.value)}
-              >
-                <option value="1">1등석</option>
-                <option value="2">2등석</option>
-                <option value="3">3등석</option>
-              </select>
-            </label>
-            <button
+            </div>
+            <div className="text-xs">
+              <Label htmlFor="titanic-class" className="text-xs font-normal">
+                객실 등급
+              </Label>
+              <Select value={passengerClass} onValueChange={setPassengerClass}>
+                <SelectTrigger id="titanic-class" className={fieldClassName}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1등석</SelectItem>
+                  <SelectItem value="2">2등석</SelectItem>
+                  <SelectItem value="3">3등석</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
               type="submit"
-              className="h-10 w-full rounded-lg bg-[#283847] text-sm font-medium hover:bg-[#344a5c] focus-visible:outline-2 focus-visible:outline-cyan-300"
+              className="h-10 w-full bg-[#283847] text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
             >
               생존 예측하기
-            </button>
+            </Button>
           </form>
 
           <div
