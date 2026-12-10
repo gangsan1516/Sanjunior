@@ -8,6 +8,7 @@ const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 
 export const metadata: Metadata = {
   title: "sanjunior",
+  icons: { icon: "/logo/favicon.ico" },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -22,6 +22,21 @@ class TitanicService:
         print(f"[TITANIC] test_data length={len(test_data)}", flush=True)
         return test_data
 
+    def summarize_data(self) -> dict[str, int | float]:
+        """프론트엔드 DATA_SUMMARY의 key와 동일한 영어 키로 요약을 반환합니다."""
+        train_data = self.extract_train_data(data=None)
+        test_data = self.extract_test_data(data=None)
+        count = len(train_data)
+        survivor_count = sum(1 for row in train_data if row["Survived"] == "1")
+        summary = {
+            "count": count,
+            "test_count": len(test_data),
+            "survivor_count": survivor_count,
+            "survival_rate": round(survivor_count / count * 100, 1),
+        }
+        print(f"[TITANIC] summary={summary}", flush=True)
+        return summary
+
 
 if __name__ == "__main__":
     TitanicService(model=None).extract_train_data(data=None)

@@ -21,12 +21,16 @@ const modelScores = [
   { name: "KNN", score: 75 },
 ];
 
+// key는 백엔드 TitanicService.summarize_data()의 응답 키와 동일해야 합니다.
+const DATA_SUMMARY = [
+  { label: "학습 데이터", key: "count", unit: "명" },
+  { label: "테스트 데이터", key: "test_count", unit: "명" },
+  { label: "학습 데이터 생존자", key: "survivor_count", unit: "명" },
+  { label: "학습 데이터 생존율", key: "survival_rate", unit: "%" },
+] as const;
+
 type DatasetSummaryItem = { label: string; value: string };
-type TitanicSummary = {
-  trainCount: number;
-  testCount: number;
-  survivorCount: number;
-};
+type TitanicSummary = Record<(typeof DATA_SUMMARY)[number]["key"], number>;
 
 const fieldClassName =
   "mt-1 h-10 w-full border-white/15 bg-[#111111] text-white dark:bg-[#111111] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50";
@@ -54,24 +58,13 @@ export function TitanicSurvivalDashboard() {
         return response.json();
       })
       .then((data: Partial<TitanicSummary>) => {
-        const { trainCount, testCount, survivorCount } = data;
-        if (
-          typeof trainCount !== "number" ||
-          typeof testCount !== "number" ||
-          typeof survivorCount !== "number" ||
-          trainCount === 0
-        ) {
-          throw new Error();
-        }
-        setDatasetSummary([
-          { label: "학습 데이터", value: `${trainCount}명` },
-          { label: "테스트 데이터", value: `${testCount}명` },
-          { label: "학습 데이터 생존자", value: `${survivorCount}명` },
-          {
-            label: "생존율",
-            value: `${((survivorCount / trainCount) * 100).toFixed(1)}%`,
-          },
-        ]);
+        setDatasetSummary(
+          DATA_SUMMARY.map(({ label, key, unit }) => {
+            const value = data[key];
+            if (typeof value !== "number") throw new Error();
+            return { label, value: `${value}${unit}` };
+          })
+        );
       })
       .catch(() =>
         setSummaryError(

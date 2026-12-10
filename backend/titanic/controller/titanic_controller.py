@@ -26,12 +26,4 @@ async def get_titanic_test():
 
 @router.get("/titanic/summary")
 async def get_titanic_summary():
-    service = TitanicService(model=None)
-    train_data = service.extract_train_data(data=None)
-    test_data = service.extract_test_data(data=None)
-    survivor_count = sum(1 for row in train_data if row["Survived"] == "1")
-    return {
-        "trainCount": len(train_data),
-        "testCount": len(test_data),
-        "survivorCount": survivor_count,
-    }
+    return TitanicService(model=None).summarize_data()

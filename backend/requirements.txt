@@ -1,2 +1,7 @@
 fastapi
 uvicorn
+supabase
+python-dotenv
+scikit-learn
+pandas
+seaborn
