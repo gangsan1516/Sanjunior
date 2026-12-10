@@ -55,8 +55,8 @@ def _cors_settings() -> tuple[list[str], str | None]:
         "http://localhost:5173",
         "http://127.0.0.1:3000",
         "http://localhost:3000",
-        "https://www.sanjunior.com",
-    ]
+        "https://www.sanjunior.com", "https://sanjunior.com",]
+    
     raw_origins = os.getenv("CORS_ORIGINS", "")
     extra_origins = [
         item.strip().rstrip("/") for item in raw_origins.split(",") if item.strip()
