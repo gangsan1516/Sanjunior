@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { Ship } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,13 +24,18 @@ const modelScores = [
 
 // key는 백엔드 TitanicService.summarize_data()의 응답 키와 동일해야 합니다.
 const DATA_SUMMARY = [
-  { label: "학습 데이터", key: "count", unit: "명" },
-  { label: "테스트 데이터", key: "test_count", unit: "명" },
-  { label: "학습 데이터 생존자", key: "survivor_count", unit: "명" },
-  { label: "학습 데이터 생존율", key: "survival_rate", unit: "%" },
+  { label: "학습 데이터", key: "count", unit: "명", href: "/titanic/train" },
+  { label: "테스트 데이터", key: "test_count", unit: "명", href: "/titanic/test" },
+  {
+    label: "학습 데이터 생존자",
+    key: "survivor_count",
+    unit: "명",
+    href: "/titanic/survivors",
+  },
+  { label: "학습 데이터 생존율", key: "survival_rate", unit: "%", href: null },
 ] as const;
 
-type DatasetSummaryItem = { label: string; value: string };
+type DatasetSummaryItem = { label: string; value: string; href: string | null };
 type TitanicSummary = Record<(typeof DATA_SUMMARY)[number]["key"], number>;
 
 const fieldClassName =
@@ -59,10 +65,10 @@ export function TitanicSurvivalDashboard() {
       })
       .then((data: Partial<TitanicSummary>) => {
         setDatasetSummary(
-          DATA_SUMMARY.map(({ label, key, unit }) => {
+          DATA_SUMMARY.map(({ label, key, unit, href }) => {
             const value = data[key];
             if (typeof value !== "number") throw new Error();
-            return { label, value: `${value}${unit}` };
+            return { label, value: `${value}${unit}`, href };
           })
         );
       })
@@ -128,9 +134,24 @@ export function TitanicSurvivalDashboard() {
         {datasetSummary.map((item) => (
           <div
             key={item.label}
-            className="min-w-0 rounded-xl border border-white/15 p-3"
+            className={`relative min-w-0 rounded-xl border border-white/15 p-3 ${
+              item.href
+                ? "transition-colors hover:border-cyan-300 hover:bg-white/5 has-[a:focus-visible]:border-cyan-300"
+                : ""
+            }`}
           >
-            <dt className="text-xs leading-4 text-slate-300">{item.label}</dt>
+            <dt className="text-xs leading-4 text-slate-300">
+              {item.href ? (
+                <Link
+                  href={item.href}
+                  className="outline-none after:absolute after:inset-0 after:rounded-xl"
+                >
+                  {item.label}
+                </Link>
+              ) : (
+                item.label
+              )}
+            </dt>
             <dd className="mt-1 text-lg font-bold leading-6">{item.value}</dd>
           </div>
         ))}
