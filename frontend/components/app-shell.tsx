@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { AppNavigation } from "@/components/app-navigation";
 import { EmailComposer } from "@/components/email-composer";
-import { RemoteSidebar } from "@/components/remote-sidebar";
+import { SiteFooter } from "@/components/site-footer";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 
@@ -20,11 +20,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [restoreSession]);
 
   return (
-    <main className="flex min-h-svh w-full flex-col bg-background py-6 pl-20 pr-4">
-      <RemoteSidebar />
+    <main className="flex min-h-svh w-full flex-col bg-background px-4 pt-6">
       <EmailComposer />
       <AppNavigation />
       {children}
+      <SiteFooter />
     </main>
   );
 }

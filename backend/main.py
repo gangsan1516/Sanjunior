@@ -11,7 +11,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from saju.controller.saju_controller import router as saju_router
+from launcher.feature.controller.feature_controller import router as feature_router
 from titanic.controller.titanic_controller import router as titanic_router
 
 
@@ -83,7 +83,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 app.include_router(titanic_router)
-app.include_router(saju_router)
+app.include_router(feature_router)
 
 
 @app.get("/")

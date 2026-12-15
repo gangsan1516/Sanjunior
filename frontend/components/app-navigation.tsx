@@ -4,10 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
+import { AppLauncher } from "@/components/app-launcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { HOME_PATH, LOGIN_PATH, SAJU_PATH, TITANIC_PATH } from "@/lib/routes";
-import { useAuthStore } from "@/stores/auth-store";
+import { FEATURE_PATH, HOME_PATH, SAJU_PATH, TITANIC_PATH } from "@/lib/routes";
 import { useUiStore } from "@/stores/ui-store";
 
 const menuItemClassName =
@@ -18,31 +18,25 @@ const projectLinks = [
   { label: "Two", href: SAJU_PATH, icon: "/tiger-icon.png", text: "사주풀이" },
 ];
 
+const launcherLinks = [
+  { href: FEATURE_PATH, icon: "/ship-icon.png", text: "피처 작업" },
+  { href: SAJU_PATH, icon: "/tiger-icon.png", text: "사주풀이" },
+];
+
 export function AppNavigation() {
   const pathname = decodeURIComponent(usePathname());
-  const authenticated = useAuthStore((state) => state.authenticated);
-  const checkingSession = useAuthStore((state) => state.checkingSession);
-  const logout = useAuthStore((state) => state.logout);
-  const clearErrors = useAuthStore((state) => state.clearErrors);
   const isDarkMode = useUiStore((state) => state.isDarkMode);
   const toggleTheme = useUiStore((state) => state.toggleTheme);
 
   return (
     <>
-      <header className="flex w-full items-center gap-3 lg:ml-[14%] lg:mr-auto lg:w-[830px] lg:gap-6">
+      <header className="flex w-full items-center gap-3 lg:mx-auto lg:w-[830px] lg:gap-6">
         <Button variant="ghost" size="icon" aria-label="홈으로 이동" asChild>
           <Link href={HOME_PATH}>
-            <svg
-              aria-hidden="true"
-              className="size-6"
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              viewBox="0 0 24 24"
-            >
-              <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8" />
+            <svg aria-hidden="true" className="size-7" viewBox="0 0 64 64">
+              <rect width="64" height="64" rx="14" fill="#f9fafb" stroke="#e5e7eb" strokeWidth="2" />
+              <circle cx="42" cy="22" r="7" fill="#059669" />
+              <path d="M6 50 L24 24 L34 38 L42 30 L58 50 Z" fill="#111827" />
             </svg>
           </Link>
         </Button>
@@ -62,6 +56,7 @@ export function AppNavigation() {
           </svg>
           <Input aria-label="검색" placeholder="search" className="pl-9" />
         </div>
+        <AppLauncher items={launcherLinks}className="lg:ml-10" />
         <Button
           type="button"
           variant="outline"
@@ -76,25 +71,10 @@ export function AppNavigation() {
             <Moon aria-hidden="true" className="size-4" />
           )}
         </Button>
-        {checkingSession ? (
-          <Button variant="outline" className="lg:ml-10" disabled>
-            확인 중...
-          </Button>
-        ) : authenticated ? (
-          <Button variant="outline" className="lg:ml-10" onClick={logout}>
-            로그아웃
-          </Button>
-        ) : (
-          <Button variant="outline" className="lg:ml-10" asChild>
-            <Link href={LOGIN_PATH} onClick={clearErrors}>
-              로그인
-            </Link>
-          </Button>
-        )}
       </header>
       <nav
         aria-label="메인 메뉴"
-        className="mt-5 grid w-full grid-cols-5 overflow-hidden rounded-md border lg:ml-[19%] lg:mr-auto lg:w-[650px]"
+        className="mt-5 grid w-full grid-cols-5 overflow-hidden rounded-md border lg:mx-auto lg:w-[650px]"
       >
         {projectLinks.map((item) => (
           <Link
