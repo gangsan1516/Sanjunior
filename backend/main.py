@@ -11,6 +11,7 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from cctv.controller.cctv_controller import router as cctv_router
 from launcher.feature.controller.feature_controller import router as feature_router
 from titanic.controller.titanic_controller import router as titanic_router
 
@@ -84,6 +85,7 @@ app.add_middleware(
 )
 app.include_router(titanic_router)
 app.include_router(feature_router)
+app.include_router(cctv_router)
 
 
 @app.get("/")

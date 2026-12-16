@@ -59,6 +59,24 @@ class TitanicService:
         print(f"[TITANIC] test_data length={len(test_data)}", flush=True)
         return test_data
 
+    def list_train_passengers(self) -> list[dict[str, str | None]]:
+        return self._list_passengers("train.csv", [TARGET_COLUMN, *FEATURE_COLUMNS])
+
+    def list_test_passengers(self) -> list[dict[str, str | None]]:
+        passengers = self._list_passengers("test.csv", FEATURE_COLUMNS)
+        return [{**passenger, "survived": None} for passenger in passengers]
+
+    def list_survivors(self) -> list[dict[str, str | None]]:
+        return [item for item in self.list_train_passengers() if item["survived"] == "1"]
+
+    def _list_passengers(self, file_name: str, columns: list[tuple[str, str, str]]) -> list[dict[str, str | None]]:
+        """CSV 컬럼명을 snake_case 피처명으로 바꾸고 빈 값은 None으로 둡니다."""
+        rows = self._read_csv_rows(file_name, required_columns=[column for _, column, _ in columns])
+        return [
+            {feature: row[column] or None for feature, column, _ in columns}
+            for row in rows
+        ]
+
     def summarize_data(self) -> dict[str, int | float]:
         """프론트엔드 DATA_SUMMARY의 key와 동일한 영어 키로 요약을 반환합니다."""
         train_data = self.extract_train_data(data=None)

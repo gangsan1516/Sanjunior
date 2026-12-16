@@ -55,25 +55,46 @@ export default function HomePage() {
               strokeLinecap="round"
               fill="none"
             />
-            <line x1="150" y1="276" x2="150" y2="236" stroke="currentColor" strokeWidth="3" />
-            <path d="M150 236 h34 l-8 9 l8 9 h-34Z" fill="#457b9d" />
+            <line x1="150" y1="276" x2="150" y2="224" stroke="currentColor" strokeWidth="3" />
+            <path d="M150 224 h76 l-8 12 l8 12 h-76Z" fill="#457b9d" />
             <line x1="256" y1="192" x2="256" y2="152" stroke="currentColor" strokeWidth="3" />
-            <path d="M256 152 h34 l-8 9 l8 9 h-34Z" fill="#e76f51" />
-            <line x1="290" y1="74" x2="290" y2="30" stroke="currentColor" strokeWidth="3" />
+            <path d="M256 152 h76 l-8 12 l8 12 h-76Z" fill="#e76f51" />
+            <line x1="290" y1="74" x2="290" y2="12" stroke="currentColor" strokeWidth="3" />
             <path
-              d="M290 30 h30 l-8 9 l8 9 h-30Z"
+              d="M290 12 h94 l-8 12 l8 12 h-94Z"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
               strokeDasharray="4 3"
             />
-            <text x="112" y="300" fontSize="13" fontWeight="700" fill="#ffffff">
+            <text
+              x="184"
+              y="240.5"
+              textAnchor="middle"
+              fontSize="13"
+              fontWeight="700"
+              fill="#ffffff"
+            >
               타이타닉
             </text>
-            <text x="222" y="214" fontSize="13" fontWeight="700" fill="#ffffff">
+            <text
+              x="290"
+              y="168.5"
+              textAnchor="middle"
+              fontSize="13"
+              fontWeight="700"
+              fill="#ffffff"
+            >
               사주풀이
             </text>
-            <text x="326" y="44" fontSize="13" fontWeight="700" fill="currentColor">
+            <text
+              x="333"
+              y="28.5"
+              textAnchor="middle"
+              fontSize="13"
+              fontWeight="700"
+              fill="currentColor"
+            >
               다음 봉우리
             </text>
           </svg>

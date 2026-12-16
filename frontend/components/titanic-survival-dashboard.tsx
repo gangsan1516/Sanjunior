@@ -1,8 +1,11 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Ship } from "lucide-react";
+import { TitanicFeatureEngineering } from "@/components/titanic-feature-engineering";
+import { TitanicModelTraining } from "@/components/titanic-model-training";
+import { TitanicTableOfContents } from "@/components/titanic-table-of-contents";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,14 +16,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { getApiBaseUrl } from "@/lib/api";
-
-const modelScores = [
-  { name: "Logistic Regression", score: 79 },
-  { name: "Decision Tree", score: 77 },
-  { name: "Random Forest", score: 82 },
-  { name: "KNN", score: 75 },
-];
+import { fetchJson, getApiBaseUrl } from "@/lib/api";
+import { TITANIC_CONTENT_ID, TITANIC_SECTIONS } from "@/lib/titanic-sections";
+import { useTitanicStore } from "@/stores/titanic-store";
 
 // key는 백엔드 TitanicService.summarize_data()의 응답 키와 동일해야 합니다.
 const DATA_SUMMARY = [
@@ -38,15 +36,29 @@ const DATA_SUMMARY = [
 type DatasetSummaryItem = { label: string; value: string; href: string | null };
 type TitanicSummary = Record<(typeof DATA_SUMMARY)[number]["key"], number>;
 
+// 백엔드 PredictRequest / PredictResult(Pydantic) 구조와 동일합니다.
+type TitanicPredictRequest = {
+  gender: "male" | "female";
+  age: number;
+  pclass: number;
+};
+type TitanicPredictResult = { survived: 0 | 1 };
+
 const fieldClassName =
   "mt-1 h-10 w-full border-white/15 bg-[#111111] text-white dark:bg-[#111111] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50";
 
 export function TitanicSurvivalDashboard() {
+  const activeSection = useTitanicStore((state) => state.activeSection);
+  const setActiveSection = useTitanicStore((state) => state.setActiveSection);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [gender, setGender] = useState<"female" | "male">("female");
   const [age, setAge] = useState("25");
   const [passengerClass, setPassengerClass] = useState("1");
-  const [prediction, setPrediction] = useState("생존");
-  const [hasPredicted, setHasPredicted] = useState(false);
+  const [prediction, setPrediction] = useState<TitanicPredictResult | null>(
+    null
+  );
+  const [isPredicting, setIsPredicting] = useState(false);
+  const [predictError, setPredictError] = useState<string | null>(null);
   const [datasetSummary, setDatasetSummary] = useState<DatasetSummaryItem[]>(
     []
   );
@@ -83,191 +95,231 @@ export function TitanicSurvivalDashboard() {
 
   function handlePredict(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const ageValue = Number(age);
-    const survives =
-      gender === "female" || ageValue <= 12 || passengerClass === "1";
-    setPrediction(survives ? "생존" : "사망");
-    setHasPredicted(true);
+    const requestBody: TitanicPredictRequest = {
+      gender,
+      age: Number(age),
+      pclass: Number(passengerClass),
+    };
+    setIsPredicting(true);
+    setPredictError(null);
+    setPrediction(null);
+    fetchJson<TitanicPredictResult>("/predict", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(requestBody),
+    })
+      .then(setPrediction)
+      .catch((reason: unknown) =>
+        setPredictError(
+          reason instanceof Error && reason.message
+            ? reason.message
+            : "생존 여부를 예측하지 못했습니다."
+        )
+      )
+      .finally(() => setIsPredicting(false));
   }
 
+  function handlePreprocessApplied() {
+    setActiveSection("preprocess_result");
+    headingRef.current?.focus();
+  }
+
+  const activeItem = TITANIC_SECTIONS.find((item) => item.id === activeSection);
+
   return (
-    <section
-      aria-labelledby="titanic-survival-title"
-      className="min-w-0 rounded-2xl border border-white/15 bg-[#101010] p-4 text-white shadow-xl sm:p-5"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <Ship aria-hidden="true" className="size-6 shrink-0" />
-          <div className="min-w-0">
-            <h1
-              id="titanic-survival-title"
-              className="text-lg font-semibold leading-tight sm:text-xl"
-            >
-              타이타닉 생존자 예측
-            </h1>
-            <p className="mt-1 text-xs text-slate-300 sm:text-sm">
-              Titanic · Machine Learning Project
-            </p>
-          </div>
-        </div>
-        <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-slate-200">
-          실습 프로젝트 01
-        </span>
-      </header>
-
-      <ol
-        aria-label="프로젝트 진행 단계"
-        className="mt-4 grid grid-cols-2 gap-3 border-b border-white/15 pb-4 text-xs text-slate-200 sm:grid-cols-4 sm:text-sm"
+    <div className="min-w-0 space-y-5">
+      <TitanicTableOfContents activeSection={activeSection} />
+      <section
+        id={TITANIC_CONTENT_ID}
+        aria-labelledby="titanic-survival-title"
+        className="min-w-0 scroll-mt-28 rounded-2xl border border-white/15 bg-[#101010] p-4 text-white shadow-xl sm:p-5"
       >
-        <li>1. 데이터 탐색</li>
-        <li>2. 전처리</li>
-        <li>3. 모델 학습</li>
-        <li>4. 생존 예측</li>
-      </ol>
-
-      {summaryError && (
-        <p role="alert" className="mt-4 text-xs text-rose-400">
-          {summaryError}
-        </p>
-      )}
-      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {datasetSummary.map((item) => (
-          <div
-            key={item.label}
-            className={`relative min-w-0 rounded-xl border border-white/15 p-3 ${
-              item.href
-                ? "transition-colors hover:border-cyan-300 hover:bg-white/5 has-[a:focus-visible]:border-cyan-300"
-                : ""
-            }`}
-          >
-            <dt className="text-xs leading-4 text-slate-300">
-              {item.href ? (
-                <Link
-                  href={item.href}
-                  className="outline-none after:absolute after:inset-0 after:rounded-xl"
-                >
-                  {item.label}
-                </Link>
-              ) : (
-                item.label
-              )}
-            </dt>
-            <dd className="mt-1 text-lg font-bold leading-6">{item.value}</dd>
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <Ship aria-hidden="true" className="size-6 shrink-0" />
+            <div className="min-w-0">
+              <h1
+                id="titanic-survival-title"
+                className="text-lg font-semibold leading-tight sm:text-xl"
+              >
+                타이타닉 생존자 예측
+              </h1>
+              <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+                Titanic · Machine Learning Project
+              </p>
+            </div>
           </div>
-        ))}
-      </dl>
+          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-slate-200">
+            실습 프로젝트 01
+          </span>
+        </header>
 
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <section className="rounded-xl border border-white/15 p-3 sm:p-4">
-          <h2 className="text-sm font-semibold">알고리즘 성능 비교</h2>
-          <p className="mt-1 text-xs text-slate-300">정확도 · 예시 데이터</p>
-          <ul className="mt-3 space-y-3">
-            {modelScores.map((model) => (
-              <li key={model.name}>
-                <div className="mb-1 flex justify-between gap-2 text-xs">
-                  <span>{model.name}</span>
-                  <span>{model.score}%</span>
-                </div>
+        <div className="mt-4 rounded-xl border border-white/15 p-3 sm:p-4">
+          <h2
+            ref={headingRef}
+            tabIndex={-1}
+            className="mb-4 scroll-mt-28 text-lg font-bold outline-none"
+          >
+            {activeItem?.number} {activeItem?.title}
+          </h2>
+
+          <div hidden={activeSection !== "exploration"}>
+            {summaryError && (
+              <p role="alert" className="text-xs text-rose-400">
+                {summaryError}
+              </p>
+            )}
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {datasetSummary.map((item) => (
                 <div
-                  role="progressbar"
-                  aria-label={`${model.name} 정확도`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={model.score}
-                  className="h-2 overflow-hidden rounded-full bg-white/10"
+                  key={item.label}
+                  className={`relative min-w-0 rounded-xl border border-white/15 p-3 ${
+                    item.href
+                      ? "transition-colors hover:border-cyan-300 hover:bg-white/5 has-[a:focus-visible]:border-cyan-300"
+                      : ""
+                  }`}
                 >
-                  <div
-                    className="h-full rounded-full bg-slate-400"
-                    style={{ width: `${model.score}%` }}
+                  <dt className="text-xs leading-4 text-slate-300">
+                    {item.href ? (
+                      <Link
+                        href={item.href}
+                        className="outline-none after:absolute after:inset-0 after:rounded-xl"
+                      >
+                        {item.label}
+                      </Link>
+                    ) : (
+                      item.label
+                    )}
+                  </dt>
+                  <dd className="mt-1 text-lg font-bold leading-6">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <TitanicFeatureEngineering
+            activeSection={activeSection}
+            onApplied={handlePreprocessApplied}
+          />
+
+          <div hidden={activeSection !== "training"}>
+            <TitanicModelTraining />
+          </div>
+
+          <div hidden={activeSection !== "prediction"}>
+            <section className="mx-auto max-w-md">
+              <h3 className="text-base font-semibold">나의 생존 가능성 예측</h3>
+              <p className="mt-1 text-xs text-slate-300">
+                내가 타이타닉에 탑승했다면?
+              </p>
+              <form className="mt-3 space-y-2" onSubmit={handlePredict}>
+                <div className="text-xs">
+                  <Label htmlFor="titanic-gender" className="text-xs font-normal">
+                    성별
+                  </Label>
+                  <Select
+                    value={gender}
+                    disabled={isPredicting}
+                    onValueChange={(value) => {
+                      setGender(value === "male" ? "male" : "female");
+                      setPrediction(null);
+                    }}
+                  >
+                    <SelectTrigger id="titanic-gender" className={fieldClassName}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="female">여성</SelectItem>
+                      <SelectItem value="male">남성</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="text-xs">
+                  <Label htmlFor="titanic-age" className="text-xs font-normal">
+                    나이
+                  </Label>
+                  <Input
+                    id="titanic-age"
+                    className={fieldClassName}
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={age}
+                    required
+                    disabled={isPredicting}
+                    onChange={(event) => {
+                      setAge(event.target.value);
+                      setPrediction(null);
+                    }}
                   />
                 </div>
-              </li>
-            ))}
-          </ul>
-        </section>
+                <div className="text-xs">
+                  <Label htmlFor="titanic-class" className="text-xs font-normal">
+                    객실 등급
+                  </Label>
+                  <Select
+                    value={passengerClass}
+                    disabled={isPredicting}
+                    onValueChange={(value) => {
+                      setPassengerClass(value);
+                      setPrediction(null);
+                    }}
+                  >
+                    <SelectTrigger id="titanic-class" className={fieldClassName}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="1">1등석</SelectItem>
+                      <SelectItem value="2">2등석</SelectItem>
+                      <SelectItem value="3">3등석</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button
+                  type="submit"
+                  disabled={isPredicting}
+                  className="h-10 w-full bg-[#283847] text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
+                >
+                  {isPredicting ? "예측 중..." : "생존 예측하기"}
+                </Button>
+              </form>
 
-        <section className="rounded-xl border border-white/15 p-3 sm:p-4">
-          <h2 className="text-sm font-semibold">나의 생존 가능성 예측</h2>
-          <p className="mt-1 text-xs text-slate-300">
-            내가 타이타닉에 탑승했다면?
-          </p>
-          <form className="mt-3 space-y-2" onSubmit={handlePredict}>
-            <div className="text-xs">
-              <Label htmlFor="titanic-gender" className="text-xs font-normal">
-                성별
-              </Label>
-              <Select
-                value={gender}
-                onValueChange={(value) => setGender(value === "male" ? "male" : "female")}
+              {predictError && (
+                <p role="alert" className="mt-2 text-xs text-rose-400">
+                  {predictError}
+                </p>
+              )}
+              <div
+                aria-live="polite"
+                className="mt-2 rounded-xl border border-white/15 p-3 text-center"
               >
-                <SelectTrigger id="titanic-gender" className={fieldClassName}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="female">여성</SelectItem>
-                  <SelectItem value="male">남성</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="text-xs">
-              <Label htmlFor="titanic-age" className="text-xs font-normal">
-                나이
-              </Label>
-              <Input
-                id="titanic-age"
-                className={fieldClassName}
-                type="number"
-                min="0"
-                max="100"
-                value={age}
-                onChange={(event) => setAge(event.target.value)}
-              />
-            </div>
-            <div className="text-xs">
-              <Label htmlFor="titanic-class" className="text-xs font-normal">
-                객실 등급
-              </Label>
-              <Select value={passengerClass} onValueChange={setPassengerClass}>
-                <SelectTrigger id="titanic-class" className={fieldClassName}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">1등석</SelectItem>
-                  <SelectItem value="2">2등석</SelectItem>
-                  <SelectItem value="3">3등석</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <Button
-              type="submit"
-              className="h-10 w-full bg-[#283847] text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
-            >
-              생존 예측하기
-            </Button>
-          </form>
-
-          <div
-            aria-live="polite"
-            className="mt-2 rounded-xl border border-white/15 p-3 text-center"
-          >
-            <p className="text-xs text-slate-300">
-              {hasPredicted ? "더미 예측 결과" : "예측 결과 예시"}
-            </p>
-            <p
-              className={`mt-1 text-2xl font-bold ${
-                prediction === "생존" ? "text-emerald-400" : "text-rose-400"
-              }`}
-            >
-              {prediction}
-            </p>
+                <p className="text-xs text-slate-300">예측 결과</p>
+                {prediction ? (
+                  <p
+                    className={`mt-1 text-2xl font-bold ${
+                      prediction.survived === 1
+                        ? "text-emerald-400"
+                        : "text-rose-400"
+                    }`}
+                  >
+                    {prediction.survived === 1 ? "생존" : "사망"}
+                  </p>
+                ) : (
+                  <p className="mt-1 text-sm text-slate-300">
+                    {isPredicting
+                      ? "예측하고 있습니다."
+                      : "정보를 입력하고 생존 예측하기를 눌러 주세요."}
+                  </p>
+                )}
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-400">
+                train.csv의 성별, 나이, 객실 등급으로 학습한 XGBoost 모델의
+                예측입니다. 04와 사용하는 피처가 달라 정확도도 다릅니다.
+              </p>
+            </section>
           </div>
-        </section>
-      </div>
-
-      <p className="mt-3 text-[11px] leading-4 text-slate-400">
-        화면 구성용 더미 데이터이며 백엔드나 실제 머신러닝 모델과 연결되지
-        않았습니다.
-      </p>
-    </section>
+        </div>
+      </section>
+    </div>
   );
 }

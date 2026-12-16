@@ -19,7 +19,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getApiBaseUrl } from "@/lib/api";
+import { fetchJson } from "@/lib/api";
+import type { TitanicSectionId } from "@/lib/titanic-sections";
 
 type DataType = "integer" | "float" | "string";
 type Scale = "nominal" | "ordinal" | "interval" | "ratio";
@@ -149,31 +150,13 @@ function ScaleCell({ scale }: { scale: Scale }) {
   );
 }
 
-function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const apiBaseUrl = getApiBaseUrl();
-  if (!apiBaseUrl) {
-    return Promise.reject(
-      new Error(
-        "백엔드 서버 주소(NEXT_PUBLIC_API_BASE_URL)가 설정되지 않았습니다."
-      )
-    );
-  }
-  return fetch(`${apiBaseUrl}${path}`, init).then(async (response) => {
-    if (!response.ok) {
-      const body: unknown = await response.json().catch(() => null);
-      const detail =
-        body && typeof body === "object" && "detail" in body
-          ? body.detail
-          : null;
-      throw new Error(
-        typeof detail === "string" ? detail : "요청을 처리하지 못했습니다."
-      );
-    }
-    return response.json() as Promise<T>;
-  });
-}
-
-export function TitanicFeatureEngineering() {
+export function TitanicFeatureEngineering({
+  activeSection,
+  onApplied,
+}: {
+  activeSection: TitanicSectionId;
+  onApplied: () => void;
+}) {
   const [features, setFeatures] = useState<TitanicFeature[]>([]);
   const [derivedFeatures, setDerivedFeatures] = useState<
     TitanicDerivedFeature[]
@@ -269,7 +252,10 @@ export function TitanicFeatureEngineering() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(requestBody),
     })
-      .then(setResult)
+      .then((data) => {
+        setResult(data);
+        onApplied();
+      })
       .catch((reason: unknown) =>
         setApplyError(
           reason instanceof Error && reason.message
@@ -281,183 +267,62 @@ export function TitanicFeatureEngineering() {
   }
 
   return (
-    <section
-      aria-labelledby="titanic-feature-title"
-      className="min-w-0 rounded-2xl border border-white/15 bg-[#101010] p-4 text-white shadow-xl sm:p-5 lg:col-span-2"
-    >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
-        <div>
-          <h2
-            id="titanic-feature-title"
-            className="text-lg font-semibold leading-tight sm:text-xl"
-          >
-            피처 엔지니어링
-          </h2>
-          <p className="mt-1 text-xs text-slate-300 sm:text-sm">
-            train.csv · 사용할 피처와 처리 방법을 선택하세요
-          </p>
-        </div>
-        {selectableFeatures.length > 0 && (
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-slate-200">
-            사용 {usedFeatures.length} / {selectableFeatures.length}
-          </span>
-        )}
-      </header>
-
-      {error && (
-        <p role="alert" className="mt-4 text-xs text-rose-400">
-          {error}
-        </p>
-      )}
-
-      <Table className="mt-4">
-        <TableHeader>
-          <TableRow className="border-white/15 hover:bg-transparent">
-            <TableHead className={headClassName}>사용</TableHead>
-            <TableHead className={headClassName}>피처</TableHead>
-            <TableHead className={headClassName}>데이터 타입</TableHead>
-            <TableHead className={headClassName}>스케일</TableHead>
-            <TableHead className={headClassName}>결측치</TableHead>
-            <TableHead className={headClassName}>아웃라이어</TableHead>
-            <TableHead className={headClassName}>처리 방법</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {features.map((item) => {
-            const choice = choices[item.feature];
-            const label = featureLabel(item.feature);
-            if (item.is_target) {
-              return (
-                <TableRow
-                  key={item.feature}
-                  className="border-white/15 bg-white/5 hover:bg-white/5"
-                >
-                  <TableCell>
-                    <Lock
-                      aria-label="선택 불가"
-                      className="size-4 text-slate-400"
-                    />
-                  </TableCell>
-                  <TableCell>
-                    {label}{" "}
-                    <span className="text-slate-400">({item.feature})</span>
-                  </TableCell>
-                  <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
-                  <ScaleCell scale={item.scale} />
-                  <TableCell>
-                    {item.missing_count}건 · {item.missing_rate}%
-                  </TableCell>
-                  <TableCell className="text-slate-400">—</TableCell>
-                  <TableCell className="font-semibold">정답 컬럼</TableCell>
-                </TableRow>
-              );
-            }
-            return (
-              <TableRow
-                key={item.feature}
-                className={`border-white/15 hover:bg-white/5 ${
-                  choice?.is_used ? "" : "opacity-50"
-                }`}
-              >
-                <TableCell>
-                  <Checkbox
-                    aria-label={`${label} 사용`}
-                    checked={choice?.is_used ?? false}
-                    onCheckedChange={(checked) =>
-                      updateChoice(item.feature, { is_used: checked === true })
-                    }
-                  />
-                </TableCell>
-                <TableCell>
-                  {label} <span className="text-slate-400">({item.feature})</span>
-                </TableCell>
-                <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
-                <ScaleCell scale={item.scale} />
-                <TableCell
-                  className={item.missing_count > 0 ? "text-amber-300" : ""}
-                >
-                  {item.missing_count}건 · {item.missing_rate}%
-                </TableCell>
-                <TableCell
-                  className={
-                    item.outlier_count ? "text-amber-300" : "text-slate-400"
-                  }
-                >
-                  {item.outlier_count === null ? "-" : `${item.outlier_count}건`}
-                </TableCell>
-                <TableCell>
-                  <Select
-                    value={choice?.processing ?? "keep"}
-                    onValueChange={(value) =>
-                      updateChoice(item.feature, { processing: value })
-                    }
-                    disabled={!choice?.is_used}
-                  >
-                    <SelectTrigger
-                      aria-label={`${label} 처리 방법`}
-                      className={selectClassName}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {PROCESSING_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-
-      <p className="mt-3 text-[11px] leading-4 text-slate-400">
-        아웃라이어는 비율 척도 피처만 IQR(1.5배) 기준으로 계산합니다.
-      </p>
-
-      {derivedFeatures.length > 0 && (
-        <section aria-labelledby="titanic-derived-title" className="mt-6">
-          <div className="flex flex-wrap items-baseline gap-2 border-b border-white/15 pb-3">
-            <h3 id="titanic-derived-title" className="text-sm font-semibold">
-              파생 피처 · {derivedSelectedCount}개 선택
+    <>
+      <section
+        aria-labelledby="titanic-feature-title"
+        hidden={activeSection !== "preprocessing"}
+      >
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+          <div>
+            <h3
+              id="titanic-feature-title"
+              className="text-base font-semibold"
+            >
+              피처 엔지니어링
             </h3>
-            <p className="text-xs text-slate-400">
-              연습용 선택입니다. 전처리 결과에는 반영되지 않습니다.
+            <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+              train.csv · 사용할 피처와 처리 방법을 선택하세요
             </p>
           </div>
-          <Table className="mt-2">
-            <TableHeader>
-              <TableRow className="border-white/15 hover:bg-transparent">
-                <TableHead className={headClassName}>사용</TableHead>
-                <TableHead className={headClassName}>피처</TableHead>
-                <TableHead className={headClassName}>데이터 타입</TableHead>
-                <TableHead className={headClassName}>스케일</TableHead>
-                <TableHead className={headClassName}>결측치</TableHead>
-                <TableHead className={headClassName}>아웃라이어</TableHead>
-                <TableHead className={headClassName}>처리 방법</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {derivedFeatures.map((item) => {
-                const choice = derivedChoices[item.feature];
-                const label = featureLabel(item.feature);
+          {selectableFeatures.length > 0 && (
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-slate-200">
+              사용 {usedFeatures.length} / {selectableFeatures.length}
+            </span>
+          )}
+        </header>
+
+        {error && (
+          <p role="alert" className="mt-4 text-xs text-rose-400">
+            {error}
+          </p>
+        )}
+
+        <Table className="mt-4">
+          <TableHeader>
+            <TableRow className="border-white/15 hover:bg-transparent">
+              <TableHead className={headClassName}>사용</TableHead>
+              <TableHead className={headClassName}>피처</TableHead>
+              <TableHead className={headClassName}>데이터 타입</TableHead>
+              <TableHead className={headClassName}>스케일</TableHead>
+              <TableHead className={headClassName}>결측치</TableHead>
+              <TableHead className={headClassName}>아웃라이어</TableHead>
+              <TableHead className={headClassName}>처리 방법</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {features.map((item) => {
+              const choice = choices[item.feature];
+              const label = featureLabel(item.feature);
+              if (item.is_target) {
                 return (
                   <TableRow
                     key={item.feature}
-                    className="border-white/15 hover:bg-white/5"
+                    className="border-white/15 bg-white/5 hover:bg-white/5"
                   >
                     <TableCell>
-                      <Checkbox
-                        aria-label={`${label} 사용`}
-                        checked={choice?.is_used ?? false}
-                        onCheckedChange={(checked) =>
-                          updateDerivedChoice(item.feature, {
-                            is_used: checked === true,
-                          })
-                        }
+                      <Lock
+                        aria-label="선택 불가"
+                        className="size-4 text-slate-400"
                       />
                     </TableCell>
                     <TableCell>
@@ -466,108 +331,233 @@ export function TitanicFeatureEngineering() {
                     </TableCell>
                     <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
                     <ScaleCell scale={item.scale} />
-                    <TableCell className="text-slate-400">—</TableCell>
-                    <TableCell className="text-slate-400">—</TableCell>
                     <TableCell>
-                      <Select
-                        value={choice?.processing ?? ""}
-                        onValueChange={(value) =>
-                          updateDerivedChoice(item.feature, { processing: value })
-                        }
-                        disabled={!choice?.is_used}
-                      >
-                        <SelectTrigger
-                          aria-label={`${label} 처리 방법`}
-                          className={selectClassName}
-                        >
-                          <SelectValue placeholder="방법 선택" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(
-                            DERIVED_PROCESSING_OPTIONS_BY_FEATURE[item.feature] ??
-                            DERIVED_PROCESSING_OPTIONS
-                          ).map((option) => (
-                            <SelectItem key={option.value} value={option.value}>
-                              {option.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {item.missing_count}건 · {item.missing_rate}%
                     </TableCell>
+                    <TableCell className="text-slate-400">—</TableCell>
+                    <TableCell className="font-semibold">정답 컬럼</TableCell>
                   </TableRow>
                 );
-              })}
-            </TableBody>
-          </Table>
-        </section>
-      )}
+              }
+              return (
+                <TableRow
+                  key={item.feature}
+                  className={`border-white/15 hover:bg-white/5 ${
+                    choice?.is_used ? "" : "opacity-50"
+                  }`}
+                >
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`${label} 사용`}
+                      checked={choice?.is_used ?? false}
+                      onCheckedChange={(checked) =>
+                        updateChoice(item.feature, { is_used: checked === true })
+                      }
+                    />
+                  </TableCell>
+                  <TableCell>
+                    {label} <span className="text-slate-400">({item.feature})</span>
+                  </TableCell>
+                  <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
+                  <ScaleCell scale={item.scale} />
+                  <TableCell
+                    className={item.missing_count > 0 ? "text-amber-300" : ""}
+                  >
+                    {item.missing_count}건 · {item.missing_rate}%
+                  </TableCell>
+                  <TableCell
+                    className={
+                      item.outlier_count ? "text-amber-300" : "text-slate-400"
+                    }
+                  >
+                    {item.outlier_count === null ? "-" : `${item.outlier_count}건`}
+                  </TableCell>
+                  <TableCell>
+                    <Select
+                      value={choice?.processing ?? "keep"}
+                      onValueChange={(value) =>
+                        updateChoice(item.feature, { processing: value })
+                      }
+                      disabled={!choice?.is_used}
+                    >
+                      <SelectTrigger
+                        aria-label={`${label} 처리 방법`}
+                        className={selectClassName}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PROCESSING_OPTIONS.map((option) => (
+                          <SelectItem key={option.value} value={option.value}>
+                            {option.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
 
-      <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-white/15 pt-4">
-        {applyError && (
-          <p role="alert" className="mr-auto text-xs text-rose-400">
-            {applyError}
+        <p className="mt-3 text-[11px] leading-4 text-slate-400">
+          아웃라이어는 비율 척도 피처만 IQR(1.5배) 기준으로 계산합니다.
+        </p>
+
+        {derivedFeatures.length > 0 && (
+          <section aria-labelledby="titanic-derived-title" className="mt-6">
+            <div className="flex flex-wrap items-baseline gap-2 border-b border-white/15 pb-3">
+              <h4 id="titanic-derived-title" className="text-sm font-semibold">
+                파생 피처 · {derivedSelectedCount}개 선택
+              </h4>
+              <p className="text-xs text-slate-400">
+                연습용 선택입니다. 전처리 결과에는 반영되지 않습니다.
+              </p>
+            </div>
+            <Table className="mt-2">
+              <TableHeader>
+                <TableRow className="border-white/15 hover:bg-transparent">
+                  <TableHead className={headClassName}>사용</TableHead>
+                  <TableHead className={headClassName}>피처</TableHead>
+                  <TableHead className={headClassName}>데이터 타입</TableHead>
+                  <TableHead className={headClassName}>스케일</TableHead>
+                  <TableHead className={headClassName}>결측치</TableHead>
+                  <TableHead className={headClassName}>아웃라이어</TableHead>
+                  <TableHead className={headClassName}>처리 방법</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {derivedFeatures.map((item) => {
+                  const choice = derivedChoices[item.feature];
+                  const label = featureLabel(item.feature);
+                  return (
+                    <TableRow
+                      key={item.feature}
+                      className="border-white/15 hover:bg-white/5"
+                    >
+                      <TableCell>
+                        <Checkbox
+                          aria-label={`${label} 사용`}
+                          checked={choice?.is_used ?? false}
+                          onCheckedChange={(checked) =>
+                            updateDerivedChoice(item.feature, {
+                              is_used: checked === true,
+                            })
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        {label}{" "}
+                        <span className="text-slate-400">({item.feature})</span>
+                      </TableCell>
+                      <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
+                      <ScaleCell scale={item.scale} />
+                      <TableCell className="text-slate-400">—</TableCell>
+                      <TableCell className="text-slate-400">—</TableCell>
+                      <TableCell>
+                        <Select
+                          value={choice?.processing ?? ""}
+                          onValueChange={(value) =>
+                            updateDerivedChoice(item.feature, { processing: value })
+                          }
+                          disabled={!choice?.is_used}
+                        >
+                          <SelectTrigger
+                            aria-label={`${label} 처리 방법`}
+                            className={selectClassName}
+                          >
+                            <SelectValue placeholder="방법 선택" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(
+                              DERIVED_PROCESSING_OPTIONS_BY_FEATURE[item.feature] ??
+                              DERIVED_PROCESSING_OPTIONS
+                            ).map((option) => (
+                              <SelectItem key={option.value} value={option.value}>
+                                {option.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </section>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-white/15 pt-4">
+          {applyError && (
+            <p role="alert" className="mr-auto text-xs text-rose-400">
+              {applyError}
+            </p>
+          )}
+          <Button
+            type="button"
+            onClick={handleApply}
+            disabled={isApplying || usedFeatures.length === 0}
+            className="h-10 bg-[#283847] px-6 text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
+          >
+            {isApplying ? "적용 중..." : "전처리 적용"}
+          </Button>
+        </div>
+
+      </section>
+
+      <section
+        aria-label="전처리 결과"
+        hidden={activeSection !== "preprocess_result"}
+      >
+        {!result && (
+          <p className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-slate-300">
+            아직 결과가 없습니다. 02 데이터 진단 및 전처리에서 전처리 적용을 눌러
+            주세요.
           </p>
         )}
-        <Button
-          type="button"
-          onClick={handleApply}
-          disabled={isApplying || usedFeatures.length === 0}
-          className="h-10 bg-[#283847] px-6 text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
-        >
-          {isApplying ? "적용 중..." : "전처리 적용"}
-        </Button>
-      </div>
-
-      {result && (
-        <section
-          aria-labelledby="titanic-preprocess-result-title"
-          aria-live="polite"
-          className="mt-4 rounded-xl border border-white/15 p-3 sm:p-4"
-        >
-          <h3
-            id="titanic-preprocess-result-title"
-            className="text-sm font-semibold"
-          >
-            전처리 결과
-          </h3>
-          <dl className="mt-3 grid grid-cols-3 gap-2">
-            {[
-              { label: "행 수", value: `${result.row_count}행` },
-              { label: "컬럼 수", value: `${result.column_count}개` },
-              { label: "남은 결측치", value: `${result.missing_count}건` },
-            ].map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-white/15 p-3"
-              >
-                <dt className="text-xs text-slate-300">{item.label}</dt>
-                <dd className="mt-1 text-lg font-bold">{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="mt-3 text-xs text-slate-300">상위 5행 미리보기</p>
-          <Table className="mt-1">
-            <TableHeader>
-              <TableRow className="border-white/15 hover:bg-transparent">
-                {result.columns.map((column) => (
-                  <TableHead key={column} className={headClassName}>
-                    {column}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {result.preview_rows.map((row, rowIndex) => (
-                <TableRow key={rowIndex} className="border-white/15">
+        {result && (
+          <>
+            <dl className="grid grid-cols-3 gap-2">
+              {[
+                { label: "행 수", value: `${result.row_count}행` },
+                { label: "컬럼 수", value: `${result.column_count}개` },
+                { label: "남은 결측치", value: `${result.missing_count}건` },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-white/15 p-3"
+                >
+                  <dt className="text-xs text-slate-300">{item.label}</dt>
+                  <dd className="mt-1 text-lg font-bold">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-xs text-slate-300">상위 5행 미리보기</p>
+            <Table className="mt-1">
+              <TableHeader>
+                <TableRow className="border-white/15 hover:bg-transparent">
                   {result.columns.map((column) => (
-                    <TableCell key={column}>{row[column] ?? "-"}</TableCell>
+                    <TableHead key={column} className={headClassName}>
+                      {column}
+                    </TableHead>
                   ))}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </section>
-      )}
-    </section>
+              </TableHeader>
+              <TableBody>
+                {result.preview_rows.map((row, rowIndex) => (
+                  <TableRow key={rowIndex} className="border-white/15">
+                    {result.columns.map((column) => (
+                      <TableCell key={column}>{row[column] ?? "-"}</TableCell>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </>
+        )}
+      </section>
+    </>
   );
 }

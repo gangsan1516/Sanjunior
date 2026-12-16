@@ -6,6 +6,9 @@ from ..model.feature_summary import (
     PreprocessRequest,
     PreprocessResult,
 )
+from ..model.learning_result import LearningResult
+from ..model.passenger import Passenger
+from ..model.prediction import PredictRequest, PredictResult
 from ..service.extract_service import TitanicDataError, TitanicService
 
 router = APIRouter()
@@ -55,14 +58,44 @@ async def preprocess_titanic(request: PreprocessRequest):
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error))
 
-@router.get("/titanic/test")
+@router.post("/titanic/learning", response_model=LearningResult)
+def learn_titanic():
+    # 학습 라이브러리(xgboost 등)는 무겁고 로드에 실패할 수 있어, 다른 API에 영향이 없도록 요청 시 불러옵니다.
+    from ..service.titanic_service import TitanicService as TitanicLearningService
+
+    try:
+        return TitanicLearningService().summarize_learning()
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+
+@router.get("/titanic/test", response_model=list[Passenger])
 def get_test_passengers():
-      return None
+    try:
+        return TitanicService(model=None).list_test_passengers()
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error))
 
-@router.get("/titanic/train")
+@router.get("/titanic/train", response_model=list[Passenger])
 def get_train_passengers():
-      return None
+    try:
+        return TitanicService(model=None).list_train_passengers()
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error))
 
-@router.get("/titanic/survivors")
+@router.get("/titanic/survivors", response_model=list[Passenger])
 def get_survivors():
-    return None
+    try:
+        return TitanicService(model=None).list_survivors()
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+
+@router.post("/predict", response_model=PredictResult)
+def predict(request: PredictRequest):
+    # learn_titanic과 같은 이유로 요청 시 불러옵니다.
+    from ..service.predict_service import PredictService
+
+    try:
+        return PredictService().predict(request.gender, request.age, request.pclass)
+    except TitanicDataError as error:
+        raise HTTPException(status_code=500, detail=str(error))
+

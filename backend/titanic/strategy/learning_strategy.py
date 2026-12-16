@@ -1,4 +1,3 @@
-
 from abc import ABC, abstractmethod
 
 import pandas as pd
@@ -9,7 +8,10 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 class LearningStrategy(ABC):
-    name: str
+    
+    def __init__(self, name: str):
+        self.name = name
+
 
     @abstractmethod
     def create_model(self):
@@ -35,6 +37,5 @@ class LearningStrategy(ABC):
         scores = cross_val_score(
             self.create_pipeline(), train, label,
             cv=cv, scoring="accuracy", error_score="raise",
-        )
+        ) 
         return float(scores.mean())
-    

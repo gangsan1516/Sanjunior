@@ -10,6 +10,7 @@ export default function TitanicTrainPage() {
     <TitanicPassengerTable
       title="학습 데이터 목록"
       source="train.csv"
+      endpoint="/titanic/train"
       hasSurvived
     />
   );

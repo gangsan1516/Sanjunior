@@ -1,0 +1,62 @@
+# san-mvc model 템플릿 (분류 문제용). 이 주석 블록은 코드를 생성할 때 지웁니다.
+# 치환 규칙은 ../SKILL.md에 있습니다.
+# pyright: reportMissingImports=false
+
+from dataclasses import dataclass
+from typing import Mapping
+
+import pandas as pd
+from pydantic import BaseModel
+
+
+def _is_missing(value) -> bool:
+    """Detect scalar CSV and pandas missing values."""
+    if isinstance(value, str):
+        return not value.strip()
+    return bool(pd.isna(value))
+
+
+@dataclass
+class FeatureNameModel:
+    """One CSV row and the encoding rules shared by all learning strategies."""
+
+    row_id: int
+    target: int | None
+    # <fields>
+
+    @classmethod
+    def from_row(cls, row: Mapping) -> "FeatureNameModel":
+        """Convert a CSV row. Test rows have no target."""
+        target = row.get("TARGET_COLUMN")
+        return cls(
+            row_id=int(row["ID_COLUMN"]),
+            target=None if _is_missing(target) else int(target),
+            # <field_values>
+        )
+
+    # <encoders>
+
+    def to_features(self) -> dict[str, int]:
+        """Return the features listed in FeatureNameService.FEATURE_COLUMNS."""
+        return {
+            # <feature_values>
+        }
+
+
+class AlgorithmScore(BaseModel):
+    """알고리즘 한 개의 교차검증 결과입니다."""
+
+    name: str
+    # 교차검증 평균 정확도(%)입니다.
+    accuracy: float
+    is_best: bool
+
+
+class LearningResult(BaseModel):
+    """모델 학습 결과입니다. FeatureNameService.summarize_learning()의 반환 구조와 같습니다."""
+
+    train_count: int
+    # 모두 다수 클래스로 예측했을 때의 정확도(%)입니다.
+    baseline_accuracy: float
+    # 정확도가 높은 순서입니다.
+    scores: list[AlgorithmScore]

@@ -10,6 +10,7 @@ export default function TitanicTestPage() {
     <TitanicPassengerTable
       title="테스트 데이터 목록"
       source="test.csv"
+      endpoint="/titanic/test"
       hasSurvived={false}
     />
   );

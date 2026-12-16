@@ -92,6 +92,28 @@ class TitanicService:
             for strategy in strategies
         }
 
+    def summarize_learning(self) -> dict:
+        """모든 전략을 교차검증하고 정확도가 높은 순서의 응답 데이터로 가공합니다."""
+        self.preprocess()
+        ranked = sorted(
+            self.learning().items(), key=lambda item: item[1], reverse=True
+        )
+        baseline = float(self.label.value_counts(normalize=True).max())
+        result = {
+            "train_count": len(self.train),
+            "baseline_accuracy": round(baseline * 100, 1),
+            "scores": [
+                {
+                    "name": name,
+                    "accuracy": round(score * 100, 1),
+                    "is_best": rank == 0,
+                }
+                for rank, (name, score) in enumerate(ranked)
+            ],
+        }
+        print(f"[TITANIC] learning={result}", flush=True)
+        return result
+
     def postprocessing(
         self, strategy: LearningStrategy | None = None
     ) -> list[int]:

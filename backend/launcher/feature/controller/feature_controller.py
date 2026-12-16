@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Query, Request
 
-from launcher.feature.model.feature_model import FeatureFileInfo, FeatureUploadResult
+from launcher.feature.model.feature_model import FeatureFileInfo, FeatureFilePreview, FeatureUploadResult
 from launcher.feature.service.feature_service import FeatureService
 
 router = APIRouter(prefix="/feature")
@@ -14,6 +14,17 @@ def feature():
 def get_files():
     """data 폴더에 저장된 파일 목록을 반환합니다."""
     return FeatureService().list_files()
+
+
+@router.get("/preview", response_model=FeatureFilePreview)
+def get_preview(file_name: str = Query(min_length=1, max_length=255)):
+    """저장된 CSV·XLSX 파일의 앞부분을 반환합니다."""
+    try:
+        return FeatureService().preview_file(file_name)
+    except FileNotFoundError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
 
 
 @router.post("/upload", response_model=FeatureUploadResult)

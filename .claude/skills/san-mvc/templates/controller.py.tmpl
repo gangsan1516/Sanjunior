@@ -1,0 +1,22 @@
+# san-mvc controller 템플릿 (분류 문제용). 이 주석 블록은 코드를 생성할 때 지웁니다.
+# 치환 규칙은 ../SKILL.md에 있습니다.
+# pyright: reportMissingImports=false
+
+from fastapi import APIRouter, HTTPException
+
+from ..model.feature_name_model import LearningResult
+from ..service.extract_service import FeatureNameDataError
+
+router = APIRouter(prefix="/feature_name")
+
+
+@router.post("/learning", response_model=LearningResult)
+def learn_feature_name():
+    """모든 전략을 교차검증하고 정확도가 높은 순서로 반환합니다."""
+    # 학습 라이브러리는 무겁고 로드에 실패할 수 있어, 다른 API에 영향이 없도록 요청 시 불러옵니다.
+    from ..service.feature_name_service import FeatureNameService
+
+    try:
+        return FeatureNameService().summarize_learning()
+    except FeatureNameDataError as error:
+        raise HTTPException(status_code=500, detail=str(error))

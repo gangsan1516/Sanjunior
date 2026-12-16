@@ -3,11 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Moon, Sun } from "lucide-react";
+import { Cctv, Moon, Sun } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FEATURE_PATH, HOME_PATH, SAJU_PATH, TITANIC_PATH } from "@/lib/routes";
+import {
+  CCTV_PATH,
+  FEATURE_PATH,
+  HOME_PATH,
+  SAJU_PATH,
+  TITANIC_PATH,
+} from "@/lib/routes";
 import { useUiStore } from "@/stores/ui-store";
 
 const menuItemClassName =
@@ -93,7 +99,15 @@ export function AppNavigation() {
             <span className="text-[10px] leading-3">{item.text}</span>
           </Link>
         ))}
-        {["Three", "Four", "Five"].map((label) => (
+        <Link
+          href={CCTV_PATH}
+          aria-current={pathname === CCTV_PATH ? "page" : undefined}
+          className={`flex w-full flex-col items-center ${menuItemClassName} focus-visible:outline-2 focus-visible:outline-ring`}
+        >
+          <Cctv aria-hidden="true" className="mx-auto h-5 w-8" />
+          <span className="text-[10px] leading-3">CCTV</span>
+        </Link>
+        {["Four", "Five"].map((label) => (
           <div key={label} className={menuItemClassName}>
             {label}
           </div>

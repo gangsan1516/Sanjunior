@@ -27,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { FeatureFilePreview } from "@/components/feature-file-preview";
 import { getApiBaseUrl } from "@/lib/api";
 
 // 백엔드 FeatureService.ALLOWED_EXTENSIONS와 같아야 합니다.
@@ -123,6 +124,7 @@ export function FileUploadTemplate() {
   const [error, setError] = useState<string | null>(null);
   const [savedFiles, setSavedFiles] = useState<FeatureFileInfo[] | null>(null);
   const [savedFilesError, setSavedFilesError] = useState<string | null>(null);
+  const [previewFileName, setPreviewFileName] = useState<string | null>(null);
 
   const refreshSavedFiles = useCallback(() => {
     fetchSavedFiles()
@@ -176,6 +178,7 @@ export function FileUploadTemplate() {
             message: `${result.saved_name}(으)로 저장됨`,
           });
           refreshSavedFiles();
+          setPreviewFileName(result.saved_name);
         })
         .catch((reason: unknown) =>
           updateItem(item.id, {
@@ -354,11 +357,25 @@ export function FileUploadTemplate() {
                   <span className="w-32 text-right text-xs text-muted-foreground">
                     {formatUploadedAt(file.uploaded_at)}
                   </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`${file.file_name} 미리보기`}
+                    aria-pressed={previewFileName === file.file_name}
+                    onClick={() => setPreviewFileName(file.file_name)}
+                  >
+                    미리보기
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
         </section>
+
+        {previewFileName && (
+          <FeatureFilePreview key={previewFileName} fileName={previewFileName} />
+        )}
       </CardContent>
       <CardFooter className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">

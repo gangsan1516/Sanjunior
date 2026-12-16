@@ -33,3 +33,28 @@ export function getApiBaseUrl(): string | null {
 
   return null;
 }
+
+/** 백엔드 API를 호출해 JSON을 반환합니다. 실패하면 백엔드의 detail 메시지로 오류를 발생시킵니다. */
+export function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const apiBaseUrl = getApiBaseUrl();
+  if (!apiBaseUrl) {
+    return Promise.reject(
+      new Error(
+        "백엔드 서버 주소(NEXT_PUBLIC_API_BASE_URL)가 설정되지 않았습니다."
+      )
+    );
+  }
+  return fetch(`${apiBaseUrl}${path}`, init).then(async (response) => {
+    if (!response.ok) {
+      const body: unknown = await response.json().catch(() => null);
+      const detail =
+        body && typeof body === "object" && "detail" in body
+          ? body.detail
+          : null;
+      throw new Error(
+        typeof detail === "string" ? detail : "요청을 처리하지 못했습니다."
+      );
+    }
+    return response.json() as Promise<T>;
+  });
+}
