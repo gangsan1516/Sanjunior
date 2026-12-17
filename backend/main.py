@@ -11,8 +11,12 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from cctv.controller.cctv_controller import router as cctv_router
+from seoul.controller.cctv_controller import router as cctv_router
+from seoul.controller.crime_controller import router as crime_router
+from seoul.controller.population_controller import router as population_router
 from launcher.feature.controller.feature_controller import router as feature_router
+from launcher.login.controller.google_login_controller import router as google_login_router
+from launcher.login.service.admin_service import is_admin
 from titanic.controller.titanic_controller import router as titanic_router
 
 
@@ -80,12 +84,16 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
     allow_origin_regex=_cors_origin_regex,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
 app.include_router(titanic_router)
 app.include_router(feature_router)
 app.include_router(cctv_router)
+app.include_router(crime_router)
+app.include_router(population_router)
+app.include_router(google_login_router)
 
 
 @app.get("/")
@@ -203,7 +211,11 @@ def login(data: LoginRequest):
     return {
         "approved": True,
         "access_token": access_token,
-        "user": {"id": user.get("id"), "email": user.get("email")},
+        "user": {
+            "id": user.get("id"),
+            "email": user.get("email"),
+            "is_admin": is_admin(user.get("email")),
+        },
     }
 
 
@@ -242,7 +254,11 @@ def verify_session(authorization: str | None = Header(default=None)):
 
     return {
         "approved": True,
-        "user": {"id": user.get("id"), "email": user.get("email")},
+        "user": {
+            "id": user.get("id"),
+            "email": user.get("email"),
+            "is_admin": is_admin(user.get("email")),
+        },
     }
 
 

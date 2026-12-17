@@ -27,6 +27,7 @@ export function AppLauncher({
 }) {
   const [open, setOpen] = useState(false);
   const authenticated = useAuthStore((state) => state.authenticated);
+  const userName = useAuthStore((state) => state.userName);
   const checkingSession = useAuthStore((state) => state.checkingSession);
   const logout = useAuthStore((state) => state.logout);
   const clearErrors = useAuthStore((state) => state.clearErrors);
@@ -45,6 +46,9 @@ export function AppLauncher({
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-3">
+        {userName && (
+          <p className="mb-2 truncate px-1 text-sm font-medium">{userName}님</p>
+        )}
         <p className="mb-2 px-1 text-xs font-medium text-muted-foreground">
           프로젝트
         </p>
@@ -55,7 +59,7 @@ export function AppLauncher({
                 type="button"
                 onClick={() => {
                   setOpen(false);
-                  logout();
+                  void logout();
                 }}
                 disabled={checkingSession}
                 className={itemClassName}

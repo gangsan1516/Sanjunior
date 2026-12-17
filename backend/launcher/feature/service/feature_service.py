@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from cctv.service.xlsx_reader import XlsxFormatError, read_first_sheet
+from seoul.service.xlsx_reader import XlsxFormatError, read_first_sheet
 
 # 업로드한 파일을 저장하는 폴더입니다. (backend/launcher/feature/data)
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"

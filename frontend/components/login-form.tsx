@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 
 type LoginFormProps = Omit<ComponentProps<"div">, "onSubmit"> & {
   onLogin: (credentials: { email: string; password: string }) => Promise<void> | void
+  googleLoginUrl: string | null
   error?: string | null
   loading?: boolean
 }
@@ -28,6 +29,7 @@ type LoginFormProps = Omit<ComponentProps<"div">, "onSubmit"> & {
 export function LoginForm({
   className,
   onLogin,
+  googleLoginUrl,
   error,
   loading = false,
   ...props
@@ -97,9 +99,15 @@ export function LoginForm({
                 <Button type="submit" disabled={loading}>
                   {loading ? "로그인 확인 중..." : "Login"}
                 </Button>
-                <Button variant="outline" type="button" disabled={loading}>
-                  Login with Google
-                </Button>
+                {loading || !googleLoginUrl ? (
+                  <Button variant="outline" type="button" disabled>
+                    Login with Google
+                  </Button>
+                ) : (
+                  <Button variant="outline" asChild>
+                    <a href={googleLoginUrl}>Login with Google</a>
+                  </Button>
+                )}
                 <FieldDescription className="text-center">
                   Don&apos;t have an account? <a href="#">Sign up</a>
                 </FieldDescription>

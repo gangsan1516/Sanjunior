@@ -4,13 +4,23 @@ import { getApiBaseUrl } from "@/lib/api";
 type LoginResponse = {
   approved: boolean;
   access_token?: string;
-  user?: { id?: string; email?: string };
+  user?: { id?: string; email?: string; is_admin?: boolean };
   detail?: string;
 };
 
 type SessionResponse = {
   approved: boolean;
-  user?: { id?: string; email?: string };
+  user?: { id?: string; email?: string; is_admin?: boolean };
+};
+
+type GoogleSessionResponse = {
+  approved: boolean;
+  user: {
+    id: string;
+    email: string | null;
+    name: string | null;
+    is_admin: boolean;
+  } | null;
 };
 
 const MISSING_API_MESSAGE =
@@ -18,19 +28,24 @@ const MISSING_API_MESSAGE =
 
 type AuthState = {
   authenticated: boolean;
+  isAdmin: boolean;
+  userName: string | null;
   checkingSession: boolean;
   loggingIn: boolean;
   loginError: string | null;
   sessionError: string | null;
   restoreSession: () => Promise<void>;
   login: (credentials: { email: string; password: string }) => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
   clearErrors: () => void;
 };
 
 export const useAuthStore = create<AuthState>()((set) => ({
   authenticated: false,
-  checkingSession: false,
+  isAdmin: false,
+  userName: null,
+  // 첫 확인이 끝나기 전에 로그아웃 상태로 판단하지 않도록 true로 시작합니다.
+  checkingSession: true,
   loggingIn: false,
   loginError: null,
   sessionError: null,
@@ -40,19 +55,38 @@ export const useAuthStore = create<AuthState>()((set) => ({
     try {
       accessToken = sessionStorage.getItem("access_token");
     } catch {
-      set({ sessionError: "로그인 상태를 불러올 수 없습니다." });
+      set({
+        checkingSession: false,
+        sessionError: "로그인 상태를 불러올 수 없습니다.",
+      });
       return;
     }
 
-    if (!accessToken) return;
     const apiBaseUrl = getApiBaseUrl();
     if (!apiBaseUrl) {
-      set({ sessionError: MISSING_API_MESSAGE });
+      set({ checkingSession: false, sessionError: MISSING_API_MESSAGE });
       return;
     }
     set({ checkingSession: true });
 
     try {
+      // 이메일 로그인 토큰이 없으면 구글 로그인 쿠키를 백엔드에 확인합니다.
+      if (!accessToken) {
+        const response = await fetch(`${apiBaseUrl}/auth/session`, {
+          credentials: "include",
+        });
+        if (!response.ok) throw new Error("세션 확인 실패");
+        const data: GoogleSessionResponse = await response.json();
+        if (data.approved && data.user) {
+          set({
+            authenticated: true,
+            isAdmin: data.user.is_admin,
+            userName: data.user.name ?? data.user.email,
+          });
+        }
+        return;
+      }
+
       const response = await fetch(`${apiBaseUrl}/session`, {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -72,7 +106,11 @@ export const useAuthStore = create<AuthState>()((set) => ({
         return;
       }
 
-      set({ authenticated: true });
+      set({
+        authenticated: true,
+        isAdmin: data.user.is_admin === true,
+        userName: data.user.email ?? null,
+      });
     } catch {
       set({ sessionError: "로그인 상태를 확인할 수 없습니다. 다시 로그인해 주세요." });
     } finally {
@@ -112,7 +150,12 @@ export const useAuthStore = create<AuthState>()((set) => ({
         return false;
       }
 
-      set({ authenticated: true, sessionError: null });
+      set({
+        authenticated: true,
+        isAdmin: data.user.is_admin === true,
+        userName: data.user.email ?? null,
+        sessionError: null,
+      });
       return true;
     } catch {
       set({ loginError: "백엔드 서버에 연결할 수 없습니다." });
@@ -122,14 +165,31 @@ export const useAuthStore = create<AuthState>()((set) => ({
     }
   },
 
-  logout() {
+  async logout() {
     try {
       sessionStorage.removeItem("access_token");
     } catch {
       set({ sessionError: "로그아웃 상태를 저장할 수 없습니다." });
       return;
     }
-    set({ authenticated: false, loginError: null, sessionError: null });
+
+    try {
+      const response = await fetch(`${getApiBaseUrl() ?? ""}/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("로그아웃 실패");
+    } catch {
+      set({ sessionError: "로그아웃하지 못했습니다. 다시 시도해 주세요." });
+      return;
+    }
+    set({
+      authenticated: false,
+      isAdmin: false,
+      userName: null,
+      loginError: null,
+      sessionError: null,
+    });
   },
 
   clearErrors() {
