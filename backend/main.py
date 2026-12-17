@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from seoul.controller.cctv_controller import router as cctv_router
 from seoul.controller.crime_controller import router as crime_router
+from seoul.controller.map_controller import router as map_router
 from seoul.controller.population_controller import router as population_router
 from launcher.feature.controller.feature_controller import router as feature_router
 from launcher.login.controller.google_login_controller import router as google_login_router
@@ -93,6 +94,7 @@ app.include_router(feature_router)
 app.include_router(cctv_router)
 app.include_router(crime_router)
 app.include_router(population_router)
+app.include_router(map_router)
 app.include_router(google_login_router)
 
 
