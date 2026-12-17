@@ -23,3 +23,20 @@ venv/
 
 vault/
 
+# 무거운 파일 (학습된 모델, 압축 파일, 로그)
+*.pkl
+*.joblib
+*.h5
+*.keras
+*.onnx
+*.pt
+*.pth
+*.safetensors
+*.zip
+*.7z
+*.tar.gz
+*.log
+.ipynb_checkpoints/
+
+# 피처 작업 화면에서 업로드한 파일
+backend/launcher/feature/data/
