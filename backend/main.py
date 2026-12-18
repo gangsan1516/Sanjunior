@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import urllib.error
 import urllib.request
+import resend
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,6 +21,7 @@ from seoul.controller.seoul_controller import router as seoul_router
 from launcher.feature.controller.feature_controller import router as feature_router
 from launcher.login.controller.google_login_controller import router as google_login_router
 from launcher.login.service.admin_service import is_admin
+from launcher.mail.controller.mail_admin_controller import router as mail_admin_router
 from launcher.mail.controller.mail_controller import router as mail_router
 from titanic.controller.titanic_controller import router as titanic_router
 
@@ -102,6 +104,7 @@ app.include_router(correlation_router)
 app.include_router(seoul_router)
 app.include_router(google_login_router)
 app.include_router(mail_router)
+app.include_router(mail_admin_router)
 
 
 @app.get("/")
@@ -285,3 +288,6 @@ def chat(data: Question):
 
     return {"answer": "해당 정보가 없습니다."}
 
+resend.api_key = os.getenv("RESEND_API_KEY")
+
+@app.post("/send-email")

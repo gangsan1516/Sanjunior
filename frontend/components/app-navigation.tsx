@@ -8,6 +8,7 @@ import { AppLauncher } from "@/components/app-launcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  ADMIN_PATH,
   CCTV_PATH,
   FEATURE_PATH,
   HOME_PATH,
@@ -78,41 +79,43 @@ export function AppNavigation() {
           )}
         </Button>
       </header>
-      <nav
-        aria-label="메인 메뉴"
-        className="mt-5 grid w-full grid-cols-5 overflow-hidden rounded-md border lg:mx-auto lg:w-[650px]"
-      >
-        {projectLinks.map((item) => (
+      {pathname !== ADMIN_PATH && (
+        <nav
+          aria-label="메인 메뉴"
+          className="mt-5 grid w-full grid-cols-5 overflow-hidden rounded-md border lg:mx-auto lg:w-[650px]"
+        >
+          {projectLinks.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={`flex w-full flex-col items-center ${menuItemClassName} focus-visible:outline-2 focus-visible:outline-ring`}
+            >
+              <Image
+                src={item.icon}
+                alt=""
+                width={32}
+                height={20}
+                className="mx-auto h-5 w-8 object-contain dark:invert"
+              />
+              <span className="text-[10px] leading-3">{item.text}</span>
+            </Link>
+          ))}
           <Link
-            key={item.label}
-            href={item.href}
-            aria-current={pathname === item.href ? "page" : undefined}
+            href={CCTV_PATH}
+            aria-current={pathname === CCTV_PATH ? "page" : undefined}
             className={`flex w-full flex-col items-center ${menuItemClassName} focus-visible:outline-2 focus-visible:outline-ring`}
           >
-            <Image
-              src={item.icon}
-              alt=""
-              width={32}
-              height={20}
-              className="mx-auto h-5 w-8 object-contain dark:invert"
-            />
-            <span className="text-[10px] leading-3">{item.text}</span>
+            <Cctv aria-hidden="true" className="mx-auto h-5 w-8" />
+            <span className="text-[10px] leading-3">CCTV</span>
           </Link>
-        ))}
-        <Link
-          href={CCTV_PATH}
-          aria-current={pathname === CCTV_PATH ? "page" : undefined}
-          className={`flex w-full flex-col items-center ${menuItemClassName} focus-visible:outline-2 focus-visible:outline-ring`}
-        >
-          <Cctv aria-hidden="true" className="mx-auto h-5 w-8" />
-          <span className="text-[10px] leading-3">CCTV</span>
-        </Link>
-        {["Four", "Five"].map((label) => (
-          <div key={label} className={menuItemClassName}>
-            {label}
-          </div>
-        ))}
-      </nav>
+          {["Four", "Five"].map((label) => (
+            <div key={label} className={menuItemClassName}>
+              {label}
+            </div>
+          ))}
+        </nav>
+      )}
     </>
   );
 }
