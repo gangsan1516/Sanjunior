@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent } from "react";
-import { Copy, FileText, Mail, Paperclip, X } from "lucide-react";
+import { Copy, FileText, Loader2, Mail, Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -14,9 +14,45 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { fetchJson } from "@/lib/api";
 import { useUiStore } from "@/stores/ui-store";
 
-const CONTACT_EMAIL = "rkdtks000@gmail.com";
+const CONTACT_EMAIL = "gang@sanjunior.com";
+const MAX_ATTACHMENT_BYTES = 10 * 1024 * 1024;
+
+type MailAttachment = {
+  file_name: string;
+  content_base64: string;
+};
+
+type MailRequest = {
+  reply_email: string;
+  message: string;
+  attachments: MailAttachment[];
+};
+
+type MailResult = {
+  sent: boolean;
+  mail_id: string;
+};
+
+type SendStatus =
+  | { state: "idle" }
+  | { state: "sending" }
+  | { state: "sent" }
+  | { state: "error"; message: string };
+
+function readBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      resolve(result.slice(result.indexOf(",") + 1));
+    };
+    reader.onerror = () => reject(new Error(`${file.name}: 파일을 읽지 못했습니다.`));
+    reader.readAsDataURL(file);
+  });
+}
 
 function EmailComposerForm() {
   const [replyEmail, setReplyEmail] = useState("");
@@ -24,6 +60,45 @@ function EmailComposerForm() {
   const [attachments, setAttachments] = useState<File[]>([]);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const [copyMessage, setCopyMessage] = useState<string | null>(null);
+  const [status, setStatus] = useState<SendStatus>({ state: "idle" });
+
+  const sending = status.state === "sending";
+  const canSend = replyEmail.trim() !== "" && message.trim() !== "" && !sending;
+
+  async function sendMail() {
+    const totalBytes = attachments.reduce((sum, file) => sum + file.size, 0);
+    if (totalBytes > MAX_ATTACHMENT_BYTES) {
+      setStatus({ state: "error", message: "첨부파일은 합계 10MB까지 보낼 수 있습니다." });
+      return;
+    }
+    setStatus({ state: "sending" });
+    try {
+      const body: MailRequest = {
+        reply_email: replyEmail.trim(),
+        message: message.trim(),
+        attachments: await Promise.all(
+          attachments.map(async (file) => ({
+            file_name: file.name,
+            content_base64: await readBase64(file),
+          }))
+        ),
+      };
+      await fetchJson<MailResult>("/mail/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      setReplyEmail("");
+      setMessage("");
+      setAttachments([]);
+      setStatus({ state: "sent" });
+    } catch (error) {
+      setStatus({
+        state: "error",
+        message: error instanceof Error ? error.message : "메일을 보내지 못했습니다.",
+      });
+    }
+  }
 
   async function copyRecipientEmail() {
     try {
@@ -74,7 +149,7 @@ function EmailComposerForm() {
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          메일 주소를 복사해 본인 메일함에서 직접 발송할 수 있습니다.
+          아래 내용을 작성해 보내기를 누르면 이 주소로 메일이 전송됩니다.
         </p>
         {copyMessage && (
           <p role="status" className="mt-2 text-xs text-muted-foreground">
@@ -172,10 +247,21 @@ function EmailComposerForm() {
       </div>
 
       <DialogFooter className="items-end sm:justify-between">
-        <p className="text-xs text-muted-foreground">
-          현재 메일 발송 기능은 연결되지 않았습니다.
+        <p
+          role={status.state === "error" ? "alert" : "status"}
+          className={
+            status.state === "error"
+              ? "text-xs text-destructive"
+              : "text-xs text-muted-foreground"
+          }
+        >
+          {status.state === "sending" && "메일을 보내는 중입니다…"}
+          {status.state === "sent" && "메일을 보냈습니다. 입력한 주소로 회신드리겠습니다."}
+          {status.state === "error" && status.message}
+          {status.state === "idle" && "회신받을 이메일과 내용을 입력해 주세요."}
         </p>
-        <Button type="button" disabled>
+        <Button type="button" disabled={!canSend} onClick={sendMail}>
+          {sending && <Loader2 aria-hidden="true" className="animate-spin" />}
           보내기
         </Button>
       </DialogFooter>
@@ -195,7 +281,7 @@ export function EmailComposer() {
           <div className="min-w-0 flex-1 space-y-1">
             <DialogTitle>메일 보내기</DialogTitle>
             <DialogDescription>
-              작성한 내용은 화면에만 표시되며 실제 메일은 전송되지 않습니다.
+              작성한 내용은 gang@sanjunior.com으로 전송됩니다.
             </DialogDescription>
           </div>
         </DialogHeader>

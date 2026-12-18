@@ -84,3 +84,4 @@ class SVMStrategy(LearningStrategy):
 | SVM | KNN | XGBoost | RandomForest | LogisticRegression | DecisionTree | NaiveBayes |
 |---|---|---|---|---|---|---|
 | 0.826 | 0.817 | 0.816 | 0.815 | 0.814 | 0.806 | 0.633 |
+

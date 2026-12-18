@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SajuDashboard } from "@/components/saju-dashboard";
+import { SajuExplorations, SajuIdentity } from "@/components/saju-landing";
 
 export const metadata: Metadata = {
   title: "사주풀이 · sanjunior",
@@ -7,8 +7,9 @@ export const metadata: Metadata = {
 
 export default function SajuPage() {
   return (
-    <div className="mx-auto mt-6 w-full max-w-[720px]">
-      <SajuDashboard />
+    <div className="mx-auto mt-6 w-full max-w-[1000px]">
+      <SajuIdentity />
+      <SajuExplorations />
     </div>
   );
 }
