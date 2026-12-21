@@ -1,8 +1,24 @@
 {
+  "effortLevel": "low",
+  "permissions": {
+    "defaultMode": "default"
+  },
   "hooks": {
     "PostToolUse": [
       {
         "matcher": "Write|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/naming_convention.py\"",
+            "timeout": 30,
+            "autoContinueAtUsageLimit": false
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
         "hooks": [
           {
             "type": "command",

@@ -32,6 +32,29 @@ type InboxDetail = {
   message: string;
 };
 
+type SentItem = {
+  mail_id: string;
+  to_email: string;
+  subject: string;
+  created_at: string;
+  status: string;
+};
+
+type SentPage = {
+  total: number;
+  page: number;
+  page_size: number;
+  items: SentItem[];
+};
+
+type SentDetail = {
+  mail_id: string;
+  to_email: string;
+  subject: string;
+  created_at: string;
+  message: string;
+};
+
 type ComposeRequest = {
   to_email: string;
   subject: string;
@@ -43,7 +66,7 @@ type MailResult = {
   mail_id: string;
 };
 
-type View = "list" | "compose";
+type View = "list" | "sent" | "compose";
 type Draft = ComposeRequest;
 
 const PAGE_BLOCK = 10;
@@ -127,9 +150,6 @@ function MailList({ onReply }: { onReply: (item: InboxDetail) => void }) {
   }
 
   const totalPages = Math.max(1, Math.ceil(result.total / result.page_size));
-  const blockStart = Math.floor((page - 1) / PAGE_BLOCK) * PAGE_BLOCK + 1;
-  const blockEnd = Math.min(blockStart + PAGE_BLOCK - 1, totalPages);
-  const pageNumbers = Array.from({ length: blockEnd - blockStart + 1 }, (_, index) => blockStart + index);
 
   return (
     <div>
@@ -185,40 +205,169 @@ function MailList({ onReply }: { onReply: (item: InboxDetail) => void }) {
           })}
         </ul>
       )}
-      <nav aria-label="메일 목록 페이지" className="flex items-center justify-center gap-1 px-5 py-4">
+      <PageNav label="메일 목록 페이지" page={page} totalPages={totalPages} onPage={setPage} />
+    </div>
+  );
+}
+
+function PageNav({
+  label,
+  page,
+  totalPages,
+  onPage,
+}: {
+  label: string;
+  page: number;
+  totalPages: number;
+  onPage: (page: number) => void;
+}) {
+  const blockStart = Math.floor((page - 1) / PAGE_BLOCK) * PAGE_BLOCK + 1;
+  const blockEnd = Math.min(blockStart + PAGE_BLOCK - 1, totalPages);
+  const pageNumbers = Array.from({ length: blockEnd - blockStart + 1 }, (_, index) => blockStart + index);
+
+  return (
+    <nav aria-label={label} className="flex items-center justify-center gap-1 px-5 py-4">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="이전 10페이지"
+        disabled={blockStart === 1}
+        onClick={() => onPage(blockStart - 1)}
+      >
+        <ChevronLeft aria-hidden="true" />
+      </Button>
+      {pageNumbers.map((number) => (
         <Button
+          key={number}
           type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="이전 10페이지"
-          disabled={blockStart === 1}
-          onClick={() => setPage(blockStart - 1)}
+          size="sm"
+          variant={number === page ? "default" : "ghost"}
+          aria-current={number === page ? "page" : undefined}
+          onClick={() => onPage(number)}
         >
-          <ChevronLeft aria-hidden="true" />
+          {number}
         </Button>
-        {pageNumbers.map((number) => (
-          <Button
-            key={number}
-            type="button"
-            size="sm"
-            variant={number === page ? "default" : "ghost"}
-            aria-current={number === page ? "page" : undefined}
-            onClick={() => setPage(number)}
-          >
-            {number}
-          </Button>
-        ))}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label="다음 10페이지"
-          disabled={blockEnd === totalPages}
-          onClick={() => setPage(blockEnd + 1)}
-        >
-          <ChevronRight aria-hidden="true" />
-        </Button>
-      </nav>
+      ))}
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="다음 10페이지"
+        disabled={blockEnd === totalPages}
+        onClick={() => onPage(blockEnd + 1)}
+      >
+        <ChevronRight aria-hidden="true" />
+      </Button>
+    </nav>
+  );
+}
+
+function SentList() {
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<SentPage | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [details, setDetails] = useState<Record<string, SentDetail>>({});
+  const [detailError, setDetailError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    adminFetch<SentPage>(`/auth/mail/sent?page=${page}`)
+      .then((response) => {
+        if (!active) return;
+        setResult(response);
+        setError(null);
+      })
+      .catch((reason: unknown) => {
+        if (!active) return;
+        setResult(null);
+        setError(reason instanceof Error ? reason.message : "보낸 메일 목록을 불러오지 못했습니다.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [page]);
+
+  function toggle(mailId: string) {
+    const next = openId === mailId ? null : mailId;
+    setOpenId(next);
+    setDetailError(null);
+    if (next && !details[next]) {
+      adminFetch<SentDetail>(`/auth/mail/sent/${encodeURIComponent(next)}`)
+        .then((detail) => setDetails((current) => ({ ...current, [detail.mail_id]: detail })))
+        .catch((reason: unknown) =>
+          setDetailError(reason instanceof Error ? reason.message : "메일을 열지 못했습니다.")
+        );
+    }
+  }
+
+  if (error) {
+    return <p role="alert" className="px-5 py-8 text-center text-sm text-destructive">{error}</p>;
+  }
+  if (!result) {
+    return (
+      <p role="status" className="flex items-center justify-center gap-2 px-5 py-8 text-sm text-muted-foreground">
+        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+        보낸 메일 목록을 불러오는 중입니다…
+      </p>
+    );
+  }
+
+  const totalPages = Math.max(1, Math.ceil(result.total / result.page_size));
+
+  return (
+    <div>
+      <p className="px-5 pt-4 text-xs text-muted-foreground">
+        메일 쓰기로 보낸 메일 {result.total}건 · {page}/{totalPages} 페이지
+      </p>
+      {result.items.length === 0 ? (
+        <p className="px-5 py-8 text-center text-sm text-muted-foreground">보낸 메일이 없습니다.</p>
+      ) : (
+        <ul className="mt-2 divide-y border-y">
+          {result.items.map((item, index) => {
+            const number = result.total - (page - 1) * result.page_size - index;
+            const open = openId === item.mail_id;
+            const detail = details[item.mail_id];
+            return (
+              <li key={item.mail_id}>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => toggle(item.mail_id)}
+                  className="flex w-full items-center gap-3 px-5 py-3 text-left text-sm hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <span className="w-8 shrink-0 text-xs text-muted-foreground">{number}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="font-medium">{item.subject}</span>
+                    <span className="ml-2 text-xs text-muted-foreground">받는 사람 {item.to_email}</span>
+                  </span>
+                  <span className="hidden shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 sm:inline">
+                    {STATUS_LABELS[item.status] ?? item.status}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{formatDate(item.created_at)}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`size-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+                  />
+                </button>
+                {open && (
+                  <div className="bg-muted/30 px-5 pb-4 pt-1 text-sm">
+                    {detail ? (
+                      <p className="whitespace-pre-wrap break-words leading-relaxed">{detail.message}</p>
+                    ) : detailError ? (
+                      <p role="alert" className="text-destructive">{detailError}</p>
+                    ) : (
+                      <p role="status" className="text-muted-foreground">불러오는 중…</p>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <PageNav label="보낸 메일 페이지" page={page} totalPages={totalPages} onPage={setPage} />
     </div>
   );
 }
@@ -330,6 +479,15 @@ export function MailManager({ onClose }: { onClose: () => void }) {
         <Button
           type="button"
           size="sm"
+          variant={view === "sent" ? "default" : "outline"}
+          aria-pressed={view === "sent"}
+          onClick={() => setView("sent")}
+        >
+          보낸 메일
+        </Button>
+        <Button
+          type="button"
+          size="sm"
           variant={view === "compose" ? "default" : "outline"}
           aria-pressed={view === "compose"}
           onClick={() => openCompose(EMPTY_DRAFT)}
@@ -346,8 +504,10 @@ export function MailManager({ onClose }: { onClose: () => void }) {
             openCompose({ to_email: detail.reply_email, subject: `Re: ${detail.subject}`, message: "" })
           }
         />
+      ) : view === "sent" ? (
+        <SentList />
       ) : (
-        <MailCompose key={composeKey} initial={draft} onSent={() => setView("list")} />
+        <MailCompose key={composeKey} initial={draft} onSent={() => setView("sent")} />
       )}
     </section>
   );

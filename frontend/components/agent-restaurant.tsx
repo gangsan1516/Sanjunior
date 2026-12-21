@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import { DoorOpen, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminFetch, MailManager, type InboxPage } from "@/components/mail-manager";
+import { ADMIN_SAJU_PATH } from "@/lib/routes";
 
 // 아이소메트릭 식당 장면입니다. 바닥 격자 (0~10, 0~10)를 화면 좌표로 바꿉니다.
 const ORIGIN_X = 400;
@@ -23,7 +25,7 @@ function readSeenAt(): string | null {
 }
 
 type Point = [number, number];
-type RobotRole = "chef" | "dishwasher" | "server" | "cashier";
+type RobotRole = "chef" | "fortune" | "server" | "cashier";
 
 function iso(x: number, y: number, lift = 0): Point {
   return [ORIGIN_X + (x - y) * CELL, ORIGIN_Y + ((x + y) * CELL) / 2 - lift];
@@ -45,9 +47,12 @@ type RobotSpec = {
 const SERVER_START = iso(2.4, 4.6);
 const SERVER_END = iso(3.6, 7.0);
 
+// 점쟁이 테이블입니다. 점쟁이는 대표님이 들어오면 입구 대신 테이블 뒤에 앉습니다.
+const FORTUNE_TABLE = { x: 7.7, y: 3.3, w: 1.2, d: 1.0, h: 30 };
+
 const ROBOTS: RobotSpec[] = [
-  { role: "chef", title: "요리 담당", working: "요리 중", accent: "#ef5b4f", work_at: iso(1.9, 3), gather_at: [170, 378] },
-  { role: "dishwasher", title: "설거지 담당", working: "설거지 중", accent: "#3b82f6", work_at: iso(7, 1.9), gather_at: [236, 410] },
+  { role: "chef", title: "요리 담당", working: "요리 중", accent: "#ef5b4f", work_at: iso(1.9, 3), gather_at: [236, 410] },
+  { role: "fortune", title: "점 볼 준비 중", working: "설거지 중", accent: "#6366f1", work_at: iso(7, 1.9), gather_at: iso(7.75, 3.25) },
   { role: "server", title: "서빙 담당", working: "서빙 중", accent: "#8b5cf6", work_at: SERVER_START, gather_at: [302, 443] },
   { role: "cashier", title: "메일 담당", working: "메일 정리 중", accent: "#10b981", work_at: iso(8.6, 6.0), gather_at: [368, 476] },
 ];
@@ -57,6 +62,7 @@ const SCENE_STYLE = `
 .ar-scene .ar-bob { animation: ar-bob 1.4s ease-in-out infinite; }
 .ar-scene .ar-stir { transform-box: fill-box; transform-origin: 20% 10%; animation: ar-stir .9s ease-in-out infinite; }
 .ar-scene .ar-scrub { transform-box: fill-box; transform-origin: 50% 10%; animation: ar-scrub .5s ease-in-out infinite; }
+.ar-scene .ar-glow { animation: ar-glow 1.6s ease-in-out infinite; }
 .ar-scene .ar-type { animation: ar-type .4s steps(2) infinite; }
 .ar-scene .ar-walk { animation: ar-walk 5s ease-in-out infinite; }
 .ar-scene .ar-steam { animation: ar-rise 2.4s ease-out infinite; }
@@ -77,6 +83,7 @@ const SCENE_STYLE = `
 @keyframes ar-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes ar-stir { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-24deg); } }
 @keyframes ar-scrub { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(14deg); } }
+@keyframes ar-glow { 0%, 100% { opacity: .25; } 50% { opacity: .8; } }
 @keyframes ar-type { 0% { transform: translateY(0); } 100% { transform: translateY(2px); } }
 @keyframes ar-walk {
   0%, 10% { transform: translate(0, 0); }
@@ -140,11 +147,25 @@ function RobotAccessory({ role, accent }: { role: RobotRole; accent: string }) {
       </>
     );
   }
-  if (role === "dishwasher") {
+  if (role === "fortune") {
+    // 평소에는 앞치마와 안테나를 단 설거지 담당이고, 대표님이 들어오면 고깔모자와 망토의 점쟁이로 바뀝니다.
     return (
       <>
-        <path d="M-14 -38 H14 V-16 Q0 -10 -14 -16 Z" fill={accent} opacity={0.85} />
-        <rect x={-6} y={-34} width={12} height={8} rx={2} fill="#fff" opacity={0.7} />
+        <g className="ar-work-only">
+          <line x1={0} y1={-80} x2={0} y2={-89} stroke={OUTLINE} strokeWidth={2} />
+          <circle cx={0} cy={-91} r={4} fill="#3b82f6" />
+          <path d="M-14 -38 H14 V-16 Q0 -10 -14 -16 Z" fill="#3b82f6" opacity={0.85} />
+          <rect x={-6} y={-34} width={12} height={8} rx={2} fill="#fff" opacity={0.7} />
+        </g>
+        <g className="ar-gather-only">
+          <path d="M-14 -38 H14 V-16 Q0 -10 -14 -16 Z" fill={accent} opacity={0.85} />
+          <circle cx={0} cy={-28} r={4} fill="#fde68a" />
+          <circle cx={2} cy={-29.5} r={3.5} fill={accent} />
+          <polygon points="-19,-80 19,-80 3,-108" fill={accent} stroke="#3730a3" strokeLinejoin="round" />
+          <ellipse cx={0} cy={-80} rx={24} ry={4.5} fill="#4338ca" />
+          <text x={2} y={-88} textAnchor="middle" fontSize={10} fill="#fde68a">★</text>
+          <circle cx={3} cy={-108} r={3} fill="#fde68a" />
+        </g>
       </>
     );
   }
@@ -181,14 +202,22 @@ function RobotRightHand({ role, accent }: { role: RobotRole; accent: string }) {
       </g>
     );
   }
-  if (role === "dishwasher") {
+  if (role === "fortune") {
+    // 일할 때는 수세미로 접시를 닦고, 테이블에 앉으면 수정 구슬 위로 손을 올립니다.
     return (
-      <g className="ar-scrub">
-        <rect x={16} y={-42} width={8} height={22} rx={4} fill="#fff" stroke={OUTLINE} />
-        <rect x={15} y={-26} width={10} height={9} rx={4} fill="#fcd34d" stroke="#d4a72c" />
-        <ellipse cx={30} cy={-20} rx={11} ry={4.5} fill="#f8fafc" stroke={OUTLINE} />
-        <ellipse cx={30} cy={-20} rx={5} ry={2} fill="#dbeafe" />
-      </g>
+      <>
+        <g className="ar-work-only">
+          <g className="ar-scrub">
+            <rect x={16} y={-42} width={8} height={22} rx={4} fill="#fff" stroke={OUTLINE} />
+            <rect x={15} y={-26} width={10} height={9} rx={4} fill="#fcd34d" stroke="#d4a72c" />
+            <ellipse cx={30} cy={-20} rx={11} ry={4.5} fill="#f8fafc" stroke={OUTLINE} />
+            <ellipse cx={30} cy={-20} rx={5} ry={2} fill="#dbeafe" />
+          </g>
+        </g>
+        <g className="ar-gather-only">
+          <rect x={16} y={-42} width={8} height={18} rx={4} fill="#fff" stroke={OUTLINE} transform="rotate(-35 20 -42)" />
+        </g>
+      </>
     );
   }
   if (role === "server") {
@@ -226,45 +255,47 @@ function Robot({
   spec,
   gathered,
   badge,
-  onBadgeClick,
+  onSelect,
+  actionLabel,
 }: {
   spec: RobotSpec;
   gathered: boolean;
   badge?: number | null;
-  onBadgeClick?: () => void;
+  onSelect?: () => void;
+  actionLabel?: string;
 }) {
   const { role, accent } = spec;
-  // 메일 비서는 새 메일이 없어도 눌러서 메일 관리를 열 수 있습니다.
+  // 메일 담당과 점쟁이는 눌러서 각자 맡은 관리 화면을 엽니다.
   function handleKey(event: KeyboardEvent<SVGGElement>) {
-    if (onBadgeClick && (event.key === "Enter" || event.key === " ")) {
+    if (onSelect && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
-      onBadgeClick();
+      onSelect();
     }
   }
   const newMail = badge != null && badge > 0 ? badge : 0;
   return (
     <g
-      role={onBadgeClick ? "button" : undefined}
-      tabIndex={onBadgeClick ? 0 : undefined}
+      role={onSelect ? "button" : undefined}
+      tabIndex={onSelect ? 0 : undefined}
       aria-label={
-        onBadgeClick
-          ? `${spec.title}${newMail > 0 ? `, 새 문의 메일 ${newMail}건` : ""}, 메일 관리 열기`
+        onSelect
+          ? `${spec.title}${newMail > 0 ? `, 새 문의 메일 ${newMail}건` : ""}, ${actionLabel ?? "열기"}`
           : undefined
       }
-      className={onBadgeClick ? "cursor-pointer outline-none [&:focus-visible>ellipse]:opacity-40" : undefined}
-      onClick={onBadgeClick}
-      onKeyDown={onBadgeClick ? handleKey : undefined}
+      className={onSelect ? "cursor-pointer outline-none [&:focus-visible>ellipse]:opacity-40" : undefined}
+      onClick={onSelect}
+      onKeyDown={onSelect ? handleKey : undefined}
     >
       <ellipse cx={0} cy={0} rx={22} ry={7} fill="#1e293b" opacity={0.12} />
       <g className={role === "cashier" ? undefined : "ar-bob"}>
         <rect x={-11} y={-17} width={9} height={17} rx={4} fill="#e2e8f0" stroke={OUTLINE} />
         <rect x={2} y={-17} width={9} height={17} rx={4} fill="#e2e8f0" stroke={OUTLINE} />
-        <g className="ar-wave">
+        <g className={role === "fortune" ? undefined : "ar-wave"}>
           <rect x={-24} y={-42} width={8} height={22} rx={4} fill="#fff" stroke={OUTLINE} />
         </g>
         <rect x={-17} y={-48} width={34} height={33} rx={12} fill="#fff" stroke={OUTLINE} />
         <RobotRightHand role={role} accent={accent} />
-        {role !== "chef" && (
+        {role !== "chef" && role !== "fortune" && (
           <>
             <line x1={0} y1={-80} x2={0} y2={-89} stroke={OUTLINE} strokeWidth={2} />
             <circle cx={0} cy={-91} r={4} fill={accent} />
@@ -315,6 +346,37 @@ function Steam({ at }: { at: Point }) {
           opacity={0}
         />
       ))}
+    </g>
+  );
+}
+
+// 점쟁이가 앉는 테이블입니다. 로봇보다 나중에 그려 로봇의 다리와 몸 아래쪽을 가립니다.
+// 대표님이 들어오면 수정 구슬과 카드가 테이블 위에 놓입니다.
+function FortuneTable({ accent }: { accent: string }) {
+  const { x, y, w, d, h } = FORTUNE_TABLE;
+  const [ballX, ballY] = iso(x + w / 2, y + d / 2, h);
+  return (
+    <g>
+      <IsoBox x={x} y={y} w={w} d={d} h={h} top="#ede9fe" left="#a78bfa" right="#c4b5fd" />
+      <g className="ar-gather-only">
+        {[-26, 18].map((offset, index) => (
+          <rect
+            key={offset}
+            x={ballX + offset}
+            y={ballY - 2}
+            width={9}
+            height={13}
+            rx={1.5}
+            fill="#4338ca"
+            stroke="#fde68a"
+            transform={`rotate(${index === 0 ? -20 : 20} ${ballX + offset + 4.5} ${ballY + 4.5})`}
+          />
+        ))}
+        <path d={`M${ballX - 8} ${ballY + 2} L${ballX + 8} ${ballY + 2} L${ballX + 5} ${ballY - 4} L${ballX - 5} ${ballY - 4} Z`} fill="#a16207" stroke="#713f12" />
+        <circle className="ar-glow" cx={ballX} cy={ballY - 14} r={16} fill={accent} />
+        <circle cx={ballX} cy={ballY - 14} r={11} fill="#c7d2fe" stroke="#4f46e5" />
+        <circle cx={ballX - 4} cy={ballY - 18} r={3} fill="#fff" opacity={0.8} />
+      </g>
     </g>
   );
 }
@@ -437,6 +499,7 @@ function Restaurant({ children }: { children: ReactNode }) {
       {[0, 1, 2].map((index) => (
         <ellipse key={index} cx={iso(8.2, 0.6, 50 + index * 5)[0]} cy={iso(8.2, 0.6, 50 + index * 5)[1]} rx={9} ry={3.5} fill="#fff" stroke={OUTLINE} />
       ))}
+
       <Bubbles at={iso(7, 0.7, 52)} />
 
       <Plant at={iso(9.4, 0.6)} scale={0.9} />
@@ -455,6 +518,7 @@ function Restaurant({ children }: { children: ReactNode }) {
 }
 
 export function AgentRestaurant() {
+  const router = useRouter();
   const [gathered, setGathered] = useState(false);
   const [mailCount, setMailCount] = useState<number | null>(null);
   const [mailOpen, setMailOpen] = useState(false);
@@ -486,6 +550,7 @@ export function AgentRestaurant() {
 
   const workers = ROBOTS.filter((robot) => robot.role !== "cashier");
   const cashier = ROBOTS.find((robot) => robot.role === "cashier");
+  const fortune = ROBOTS.find((robot) => robot.role === "fortune");
   const [bubbleX, bubbleY] = [338, 212];
 
   // 메일 관리를 열면 지금까지 온 메일을 확인한 것으로 보고 숫자를 지웁니다.
@@ -503,6 +568,12 @@ export function AgentRestaurant() {
 
   function renderRobot(spec: RobotSpec, index: number) {
     const [x, y] = gathered ? spec.gather_at : spec.work_at;
+    const action =
+      spec.role === "cashier"
+        ? { onSelect: openMail, label: "메일 관리 열기" }
+        : spec.role === "fortune"
+          ? { onSelect: () => router.push(ADMIN_SAJU_PATH), label: "사주 관리 열기" }
+          : null;
     return (
       <g
         key={spec.role}
@@ -514,7 +585,8 @@ export function AgentRestaurant() {
             spec={spec}
             gathered={gathered}
             badge={spec.role === "cashier" ? mailCount : null}
-            onBadgeClick={spec.role === "cashier" ? openMail : undefined}
+            onSelect={action?.onSelect}
+            actionLabel={action?.label}
           />
         </g>
       </g>
@@ -533,8 +605,8 @@ export function AgentRestaurant() {
           role="group"
           aria-label={
             gathered
-              ? "식당에서 일하던 AI 비서 4명이 입구 앞에 모여 인사하고 있습니다."
-              : "AI 비서 4명이 식당에서 요리, 설거지, 서빙, 계산을 하고 있습니다."
+              ? "식당에서 일하던 AI 비서 3명이 입구 앞에 모여 인사하고, 점쟁이는 테이블에 앉아 점 볼 준비를 하고 있습니다."
+              : "AI 비서 4명이 식당에서 요리, 설거지, 서빙, 메일 정리를 하고 있습니다."
           }
           className="ar-scene block h-auto w-full bg-gradient-to-b from-[#eef2ff] to-[#fdf2f8]"
           data-gathered={gathered}
@@ -542,6 +614,7 @@ export function AgentRestaurant() {
           <style>{SCENE_STYLE}</style>
           <Restaurant>
             {workers.map(renderRobot)}
+            {fortune && <FortuneTable accent={fortune.accent} />}
             {cashier && renderRobot(cashier, workers.length)}
             <IsoBox x={7.6} y={6.4} w={2} d={1.1} h={50} top="#fef3c7" left="#fcd34d" right="#fde68a" />
             <IsoBox x={8.9} y={6.6} w={0.6} d={0.5} h={12} base={50} top="#475569" left="#334155" right="#64748b" />
@@ -563,10 +636,10 @@ export function AgentRestaurant() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
           <p role="status" className="text-sm text-muted-foreground">
             {gathered
-              ? "대표님이 들어오셔서 비서들이 입구 앞에 모였습니다."
+              ? "대표님이 들어오셔서 비서들이 입구 앞에 모였고, 점쟁이는 테이블에서 점 볼 준비를 합니다."
               : "비서들이 식당에서 일하는 중입니다."}
             {mailCount != null && mailCount > 0 && ` 메일 담당이 새 문의 ${mailCount}건을 들고 있습니다.`}
-            {" 메일 담당을 누르면 메일 관리가 열립니다."}
+            {" 메일 담당을 누르면 메일 관리가, 점쟁이를 누르면 사주 관리가 열립니다."}
             {mailError && ` (메일 확인 실패: ${mailError})`}
           </p>
           <Button type="button" variant="outline" size="sm" onClick={() => setGathered((value) => !value)}>

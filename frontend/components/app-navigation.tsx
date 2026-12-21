@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Cctv, Moon, Sun } from "lucide-react";
+import { Cctv, House, Moon, ShieldCheck, Sun } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,7 @@ import {
   SAJU_PATH,
   TITANIC_PATH,
 } from "@/lib/routes";
+import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 
 const menuItemClassName =
@@ -34,6 +35,8 @@ export function AppNavigation() {
   const pathname = decodeURIComponent(usePathname());
   const isDarkMode = useUiStore((state) => state.isDarkMode);
   const toggleTheme = useUiStore((state) => state.toggleTheme);
+  const isAdmin = useAuthStore((state) => state.authenticated && state.isAdmin);
+  const onAdminPage = pathname === ADMIN_PATH;
 
   return (
     <>
@@ -64,6 +67,14 @@ export function AppNavigation() {
           <Input aria-label="검색" placeholder="search" className="pl-9" />
         </div>
         <AppLauncher items={launcherLinks}className="lg:ml-10" />
+        {isAdmin && (
+          <Button variant="outline" size="sm" asChild>
+            <Link href={onAdminPage ? HOME_PATH : ADMIN_PATH}>
+              {onAdminPage ? <House aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
+              {onAdminPage ? "홈" : "관리"}
+            </Link>
+          </Button>
+        )}
         <Button
           type="button"
           variant="outline"

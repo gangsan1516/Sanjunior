@@ -1,29 +1,25 @@
 # 메인 파이썬
-from datetime import datetime
-import json
 import os
 from pathlib import Path
 import re
-import urllib.error
-import urllib.request
 import resend
 
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from seoul.controller.cctv_controller import router as cctv_router
-from seoul.controller.crime_controller import router as crime_router
-from seoul.controller.correlation_controller import router as correlation_router
-from seoul.controller.map_controller import router as map_router
-from seoul.controller.population_controller import router as population_router
-from seoul.controller.seoul_controller import router as seoul_router
-from launcher.feature.controller.feature_controller import router as feature_router
-from launcher.login.controller.google_login_controller import router as google_login_router
-from launcher.login.service.admin_service import is_admin
-from launcher.mail.controller.mail_admin_controller import router as mail_admin_router
-from launcher.mail.controller.mail_controller import router as mail_router
-from titanic.controller.titanic_controller import router as titanic_router
+from auth.controller.auth_controller import router as auth_router
+from backend.spokes.seoul.controller.cctv_controller import router as cctv_router
+from backend.spokes.seoul.controller.crime_controller import router as crime_router
+from backend.spokes.seoul.controller.correlation_controller import router as correlation_router
+from backend.spokes.seoul.controller.map_controller import router as map_router
+from backend.spokes.seoul.controller.population_controller import router as population_router
+from backend.spokes.seoul.controller.seoul_controller import router as seoul_router
+from backend.spokes.launcher.feature.controller.feature_controller import router as feature_router
+from backend.spokes.launcher.login.controller.google_login_controller import router as google_login_router
+from backend.spokes.launcher.mail.controller.mail_admin_controller import router as mail_admin_router
+from backend.spokes.launcher.mail.controller.mail_controller import router as mail_router
+from backend.spokes.titanic.controller.titanic_controller import router as titanic_router
 
 
 def _load_env_files() -> None:
@@ -44,19 +40,6 @@ def _load_env_files() -> None:
 
 
 _load_env_files()
-
-
-def _supabase_config() -> tuple[str, str]:
-    supabase_url = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
-    supabase_key = (
-        os.getenv("SUPABASE_KEY") or os.getenv("SUPABASE_ANON_KEY") or ""
-    ).strip()
-    if not supabase_url.startswith(("http://", "https://")) or not supabase_key:
-        raise HTTPException(
-            status_code=500,
-            detail="백엔드에 Supabase 설정(SUPABASE_URL, SUPABASE_KEY)이 없습니다.",
-        )
-    return supabase_url, supabase_key
 
 
 def _cors_settings() -> tuple[list[str], str | None]:
@@ -94,6 +77,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+app.include_router(auth_router)
 app.include_router(titanic_router)
 app.include_router(feature_router)
 app.include_router(cctv_router)
@@ -161,118 +145,6 @@ class Question(BaseModel):
     question: str
 
 
-class LoginRequest(BaseModel):
-    email: str
-    password: str
-
-
-@app.post("/login")
-def login(data: LoginRequest):
-    email = data.email.strip()
-    password = data.password
-    if not email or not password:
-        raise HTTPException(status_code=400, detail="이메일과 비밀번호를 입력해 주세요.")
-
-
-    #프론트에서 넘어온 이메일 과 진입시간을 작성하는 로그
-    entered_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[LOGIN] email={email}, entered_at={entered_at}", flush=True)
-
-    supabase_url, supabase_key = _supabase_config()
-
-    token_url = f"{supabase_url}/auth/v1/token?grant_type=password"
-    payload = json.dumps({"email": email, "password": password}).encode("utf-8")
-    request = urllib.request.Request(
-        token_url,
-        data=payload,
-        headers={
-            "apikey": supabase_key,
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
-
-    try:
-        with urllib.request.urlopen(request, timeout=10) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        error_detail = "아이디(이메일) 또는 비밀번호가 올바르지 않습니다."
-        try:
-            err_body = json.loads(exc.read().decode("utf-8"))
-            msg = err_body.get("error_description") or err_body.get("msg") or ""
-            if "Email not confirmed" in msg:
-                error_detail = "이메일 인증이 완료되지 않았습니다."
-            elif exc.code >= 500:
-                error_detail = "Supabase 인증 서버 오류가 발생했습니다."
-        except Exception:
-            pass
-        raise HTTPException(status_code=401, detail=error_detail)
-    except urllib.error.URLError:
-        raise HTTPException(
-            status_code=502, detail="Supabase 서버에 연결할 수 없습니다."
-        )
-
-    access_token = result.get("access_token")
-    user = result.get("user")
-    if not access_token or not user:
-        raise HTTPException(
-            status_code=401, detail="Supabase 로그인 승인을 받지 못했습니다."
-        )
-
-    return {
-        "approved": True,
-        "access_token": access_token,
-        "user": {
-            "id": user.get("id"),
-            "email": user.get("email"),
-            "is_admin": is_admin(user.get("email")),
-        },
-    }
-
-
-@app.post("/session")
-def verify_session(authorization: str | None = Header(default=None)):
-    scheme, _, access_token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not access_token.strip():
-        raise HTTPException(status_code=401, detail="로그인 상태가 유효하지 않습니다.")
-
-    supabase_url, supabase_key = _supabase_config()
-    request = urllib.request.Request(
-        f"{supabase_url}/auth/v1/user",
-        headers={
-            "apikey": supabase_key,
-            "Authorization": f"Bearer {access_token.strip()}",
-        },
-        method="GET",
-    )
-
-    try:
-        with urllib.request.urlopen(request, timeout=10) as response:
-            user = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code >= 500:
-            raise HTTPException(
-                status_code=502, detail="Supabase 인증 서버 오류가 발생했습니다."
-            )
-        raise HTTPException(status_code=401, detail="로그인 상태가 만료되었습니다.")
-    except urllib.error.URLError:
-        raise HTTPException(
-            status_code=502, detail="Supabase 서버에 연결할 수 없습니다."
-        )
-
-    if not isinstance(user, dict) or not user.get("id"):
-        raise HTTPException(status_code=401, detail="로그인 상태가 유효하지 않습니다.")
-
-    return {
-        "approved": True,
-        "user": {
-            "id": user.get("id"),
-            "email": user.get("email"),
-            "is_admin": is_admin(user.get("email")),
-        },
-    }
-
-
 @app.post("/chat")
 def chat(data: Question):
     question = data.question.strip()
@@ -290,4 +162,15 @@ def chat(data: Question):
 
 resend.api_key = os.getenv("RESEND_API_KEY")
 
-@app.post("/send-email")
+@app.post("/send-email")    
+
+def send_email (to: str, subject: str, html: str):
+    try:
+        email = resend.Email(
+            from_email="noreply@yourapp.com",
+            to=to,
+            subject=subject,
+            html=html
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail="이메일 전송에 실패했습니다.")
