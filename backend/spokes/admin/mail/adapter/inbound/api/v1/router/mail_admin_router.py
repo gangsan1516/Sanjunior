@@ -2,6 +2,7 @@ from fastapi import APIRouter, Cookie, Header, HTTPException, Query
 
 from backend.spokes.admin.mail.adapter.inbound.api.v1.schema.mail_schema import (
     ComposeRequest,
+    ContactList,
     InboxDetail,
     InboxPage,
     MailResult,
@@ -14,9 +15,13 @@ from backend.spokes.admin.mail.use_cases.interactors.mail_interactor import Mail
 router = APIRouter(prefix="/auth/mail")
 
 
-def _admin_interactor(authorization: str | None, access_token: str | None) -> MailInteractor:
+def _token(authorization: str | None, access_token: str | None) -> str | None:
     scheme, _, bearer = (authorization or "").partition(" ")
-    token = bearer.strip() if scheme.lower() == "bearer" and bearer.strip() else access_token
+    return bearer.strip() if scheme.lower() == "bearer" and bearer.strip() else access_token
+
+
+def _admin_interactor(authorization: str | None, access_token: str | None) -> MailInteractor:
+    token = _token(authorization, access_token)
     interactor = MailInteractor()
     try:
         interactor.require_admin(token)
@@ -86,6 +91,19 @@ def get_sent_mail(
     interactor = _admin_interactor(authorization, access_token)
     try:
         return interactor.get_sent_mail(mail_id)
+    except (LookupError, RuntimeError, ConnectionError) as error:
+        _raise_http(error)
+
+
+@router.get("/contacts", response_model=ContactList)
+def list_contacts(
+    authorization: str | None = Header(default=None),
+    access_token: str | None = Cookie(default=None),
+):
+    """주소록: users 테이블에 등록된 회원 목록을 돌려줍니다."""
+    interactor = _admin_interactor(authorization, access_token)
+    try:
+        return interactor.list_contacts(_token(authorization, access_token) or "")
     except (LookupError, RuntimeError, ConnectionError) as error:
         _raise_http(error)
 

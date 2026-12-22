@@ -81,6 +81,21 @@ class SentDetail(BaseModel):
     message: str
 
 
+class ContactItem(BaseModel):
+
+    user_id: str
+    name: str
+    email: str
+    team: str
+    role: str
+
+
+class ContactList(BaseModel):
+
+    total: int
+    items: list[ContactItem]
+
+
 class ComposeRequest(BaseModel):
 
     to_email: str = Field(max_length=254, pattern=EMAIL_PATTERN)

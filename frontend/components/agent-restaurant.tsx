@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { DoorOpen, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminFetch, MailManager, type InboxPage } from "@/components/mail-manager";
@@ -519,9 +519,11 @@ function Restaurant({ children }: { children: ReactNode }) {
 
 export function AgentRestaurant() {
   const router = useRouter();
+  // 주소록에서 이름을 누르면 ?to=이메일 로 들어와 메일 쓰기를 바로 엽니다.
+  const composeTo = useSearchParams().get("to") ?? "";
   const [gathered, setGathered] = useState(false);
   const [mailCount, setMailCount] = useState<number | null>(null);
-  const [mailOpen, setMailOpen] = useState(false);
+  const [mailOpen, setMailOpen] = useState(composeTo !== "");
   const [mailError, setMailError] = useState<string | null>(null);
   const [latestMailAt, setLatestMailAt] = useState<string | null>(null);
 
@@ -648,7 +650,7 @@ export function AgentRestaurant() {
           </Button>
         </div>
       </div>
-      {mailOpen && <MailManager onClose={() => setMailOpen(false)} />}
+      {mailOpen && <MailManager initialTo={composeTo} onClose={() => setMailOpen(false)} />}
     </section>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Loader2, Mail, PenLine, X } from "lucide-react";
+import Link from "next/link";
+import { BookUser, ChevronDown, ChevronLeft, ChevronRight, Loader2, Mail, PenLine, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -449,9 +450,9 @@ function MailCompose({ initial, onSent }: { initial: Draft; onSent: () => void }
   );
 }
 
-export function MailManager({ onClose }: { onClose: () => void }) {
-  const [view, setView] = useState<View>("list");
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+export function MailManager({ initialTo = "", onClose }: { initialTo?: string; onClose: () => void }) {
+  const [view, setView] = useState<View>(initialTo ? "compose" : "list");
+  const [draft, setDraft] = useState<Draft>({ ...EMPTY_DRAFT, to_email: initialTo });
   const [composeKey, setComposeKey] = useState(0);
 
   function openCompose(next: Draft) {
@@ -493,6 +494,12 @@ export function MailManager({ onClose }: { onClose: () => void }) {
           onClick={() => openCompose(EMPTY_DRAFT)}
         >
           메일 쓰기
+        </Button>
+        <Button asChild size="sm" variant="outline">
+          <Link href="/admin/contacts">
+            <BookUser aria-hidden="true" />
+            주소록
+          </Link>
         </Button>
         <Button type="button" variant="ghost" size="icon-sm" aria-label="메일 관리 닫기" className="ml-auto" onClick={onClose}>
           <X aria-hidden="true" />

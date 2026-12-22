@@ -9,6 +9,8 @@ import time
 from backend.shared.login.service.google_login_service import GoogleLoginService
 from backend.spokes.admin.mail.adapter.inbound.api.v1.schema.mail_schema import (
     ComposeRequest,
+    ContactItem,
+    ContactList,
     InboxDetail,
     InboxItem,
     InboxPage,
@@ -20,6 +22,7 @@ from backend.spokes.admin.mail.adapter.inbound.api.v1.schema.mail_schema import 
     WebhookResult,
 )
 from backend.spokes.admin.mail.adapter.outbound.repository.resend_mail_repository import ResendMailRepository
+from backend.spokes.admin.mail.adapter.outbound.repository.supabase_mail_repository import SupabaseMailRepository
 from backend.spokes.admin.mail.use_cases.ports.mail_repository_port import MailRepositoryPort
 
 SENDER = "Sanjunior <noreply@sanjunior.com>"
@@ -133,6 +136,21 @@ class MailInteractor:
             "subject": request.subject,
             "text": request.message,
         })
+
+    def list_contacts(self, access_token: str) -> ContactList:
+        """users 테이블에 등록된 회원을 주소록 항목으로 돌려줍니다."""
+        rows = SupabaseMailRepository().list_users(access_token)
+        items = [
+            ContactItem(
+                user_id=str(row.get("user_id") or ""),
+                name=str(row.get("name") or ""),
+                email=str(row.get("email") or ""),
+                team=str(row.get("team") or ""),
+                role=str(row.get("role") or ""),
+            )
+            for row in rows
+        ]
+        return ContactList(total=len(items), items=items)
 
     def _deliver(self, payload: dict) -> MailResult:
         result = self.repository.send(payload)
