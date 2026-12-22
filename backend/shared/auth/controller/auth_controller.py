@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Header, HTTPException
 
-from auth.model.auth_model import LoginRequest, LoginResult, SessionResult
-from auth.service.auth_service import AuthService
+from backend.shared.auth.model.auth_model import LoginRequest, LoginResult, SessionResult
+from backend.shared.auth.service.auth_service import AuthService
 
 router = APIRouter()
 

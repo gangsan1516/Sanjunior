@@ -4,14 +4,14 @@ description: Backend commands for managing the backend server.
 disable-model-invocation: true
 ---
 ```
-cd backend 
 conda init powershell  
 & "$(conda info --base)\shell\condabin\conda-hook.ps1" 
 conda activate venv 
 conda env list 
-python -m pip install -r requirements.txt 
-python -m uvicorn main:app --host 127.0.0.1 --port 8080 --reload
+python -m pip install -r backend/requirements.txt 
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8080 --reload --reload-dir backend
 ```
+모든 명령은 프로젝트 루트(backend의 상위 폴더)에서 실행한다. import가 `backend.`로 시작하기 때문이다.
 ## 필수 규칙 (MUST)
 명령은 위 순서대로 PowerShell에서 실행한다(MUST). 순서를 바꾸거나 단계를 건너뛰지 않는다.
 conda activate venv 후 conda env list에서 venv 옆에 *가 표시되는지 확인한다(MUST). 아니면 설치와 실행을 멈추고 사용자에게 알린다.

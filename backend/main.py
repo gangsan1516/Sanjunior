@@ -8,18 +8,18 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from auth.controller.auth_controller import router as auth_router
-from backend.spokes.seoul.controller.cctv_controller import router as cctv_router
-from backend.spokes.seoul.controller.crime_controller import router as crime_router
-from backend.spokes.seoul.controller.correlation_controller import router as correlation_router
-from backend.spokes.seoul.controller.map_controller import router as map_router
-from backend.spokes.seoul.controller.population_controller import router as population_router
-from backend.spokes.seoul.controller.seoul_controller import router as seoul_router
+from backend.shared.auth.controller.auth_controller import router as auth_router
+from backend.spokes.workspace.seoul.adapter.controller.cctv_controller import router as cctv_router
+from backend.spokes.workspace.seoul.adapter.controller.crime_controller import router as crime_router
+from backend.spokes.workspace.seoul.adapter.controller.correlation_controller import router as correlation_router
+from backend.spokes.workspace.seoul.adapter.controller.map_controller import router as map_router
+from backend.spokes.workspace.seoul.adapter.controller.population_controller import router as population_router
+from backend.spokes.workspace.seoul.adapter.controller.seoul_controller import router as seoul_router
 from backend.spokes.launcher.feature.controller.feature_controller import router as feature_router
-from backend.spokes.launcher.login.controller.google_login_controller import router as google_login_router
-from backend.spokes.launcher.mail.controller.mail_admin_controller import router as mail_admin_router
-from backend.spokes.launcher.mail.controller.mail_controller import router as mail_router
-from backend.spokes.titanic.controller.titanic_controller import router as titanic_router
+from backend.shared.login.controller.google_login_controller import router as google_login_router
+from backend.spokes.admin.mail.adapter.inbound.api.v1.router.mail_admin_router import router as mail_admin_router
+from backend.spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import router as mail_router
+from backend.spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
 
 
 def _load_env_files() -> None:

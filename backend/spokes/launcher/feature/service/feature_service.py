@@ -4,7 +4,7 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from backend.spokes.seoul.service.xlsx_reader import XlsxFormatError, read_first_sheet
+from backend.spokes.workspace.seoul.use_cases.service.xlsx_reader import XlsxFormatError, read_first_sheet
 
 # 업로드한 파일을 저장하는 폴더입니다. (backend/launcher/feature/data)
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"

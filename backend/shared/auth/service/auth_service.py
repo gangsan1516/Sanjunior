@@ -4,8 +4,8 @@ import os
 import urllib.error
 import urllib.request
 
-from auth.model.auth_model import AuthUser, LoginRequest, LoginResult, SessionResult
-from backend.spokes.launcher.login.service.admin_service import is_admin
+from backend.shared.auth.model.auth_model import AuthUser, LoginRequest, LoginResult, SessionResult
+from backend.shared.login.service.admin_service import is_admin
 
 
 class AuthService:
