@@ -26,3 +26,7 @@ class TeamMailRepositoryPort(ABC):
     @abstractmethod
     def get_mail(self, access_token: str, mail_id: str) -> dict:
         """메일 한 통을 본문과 함께 돌려줍니다."""
+
+    @abstractmethod
+    def send_mail(self, access_token: str, raw: str, thread_id: str | None) -> dict:
+        """base64url로 바꾼 메일을 본인 계정으로 보냅니다. thread_id가 있으면 그 대화에 이어집니다."""

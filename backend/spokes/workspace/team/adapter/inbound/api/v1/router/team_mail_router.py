@@ -8,6 +8,8 @@ from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_mail_schem
     TeamMailDetail,
     TeamMailLogin,
     TeamMailPage,
+    TeamMailResult,
+    TeamMailSend,
 )
 from backend.spokes.workspace.team.use_cases.interactors.team_mail_interactor import TeamMailInteractor
 
@@ -42,7 +44,7 @@ def connect(
     authorization: str | None = Header(default=None),
     access_token: str | None = Cookie(default=None),
 ):
-    """본인의 Gmail을 읽기 전용으로 연결하는 구글 화면 주소를 돌려줍니다."""
+    """본인의 Gmail을 연결하는 구글 화면 주소를 돌려줍니다."""
     redirect_uri, _ = _site(request)
     try:
         login_url, state_cookie = TeamMailInteractor().start(_token(authorization, access_token), redirect_uri)
@@ -93,6 +95,20 @@ def disconnect(
         _raise_http(error)
     response.delete_cookie(MAIL_COOKIE, **_cookie_options(request))
     return TeamMailConnection(connected=False)
+
+
+@router.post("/send", response_model=TeamMailResult)
+def send_mail(
+    request: TeamMailSend,
+    authorization: str | None = Header(default=None),
+    access_token: str | None = Cookie(default=None),
+    team_mail_token: str | None = Cookie(default=None),
+):
+    """본인 Gmail로 메일을 보내거나 답장합니다."""
+    try:
+        return TeamMailInteractor().send_mail(_token(authorization, access_token), team_mail_token, request)
+    except (PermissionError, LookupError, RuntimeError, ConnectionError) as error:
+        _raise_http(error)
 
 
 @router.get("/inbox", response_model=TeamMailPage)

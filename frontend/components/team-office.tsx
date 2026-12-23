@@ -82,7 +82,7 @@ function Secretary({ x, y, color, accent, onOpen }: { x: number; y: number; colo
       transform={`translate(${x} ${y})`}
       role={onOpen ? "button" : undefined}
       tabIndex={onOpen ? 0 : undefined}
-      aria-label={onOpen ? "내 비서. 누르면 내 메일 보기" : undefined}
+      aria-label={onOpen ? "내 비서. 누르면 내 메일 보고 쓰기" : undefined}
       className={onOpen ? "group cursor-pointer outline-none" : undefined}
       onClick={onOpen}
       onKeyDown={

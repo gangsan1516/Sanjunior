@@ -4,6 +4,8 @@ import hmac
 import re
 import secrets
 from datetime import datetime, timezone
+from email.message import EmailMessage
+from email.policy import SMTP
 from email.utils import parseaddr
 from html import unescape
 
@@ -11,6 +13,8 @@ from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_mail_schem
     TeamMailDetail,
     TeamMailItem,
     TeamMailPage,
+    TeamMailResult,
+    TeamMailSend,
 )
 from backend.spokes.workspace.team.adapter.outbound.repository.google_mail_repository import GoogleMailRepository
 from backend.spokes.workspace.team.use_cases.interactors.team_interactor import TeamInteractor
@@ -21,7 +25,7 @@ LINE_HTML = re.compile(r"<br\s*/?>|</(p|div|tr|li|h[1-6]|table)\s*>", re.IGNOREC
 
 
 class TeamMailInteractor:
-    """팀원이 본인의 Gmail만 읽게 합니다. 연결 토큰은 DB가 아니라 본인 브라우저의 쿠키에만 있습니다.
+    """팀원이 본인의 Gmail만 읽고 보내게 합니다. 연결 토큰은 DB가 아니라 본인 브라우저의 쿠키에만 있습니다.
 
     쿠키 값은 "사용자 ID.값"이며, 지금 로그인한 사람의 ID와 다르면 쓰지 않습니다.
     그래서 관리자도 다른 팀원의 메일은 볼 수 없습니다.
@@ -79,10 +83,33 @@ class TeamMailInteractor:
             mail_id=str(mail["id"]),
             from_name=from_name,
             from_email=from_email,
+            reply_email=parseaddr(self._header(mail, "reply-to"))[1] or from_email,
             subject=self._header(mail, "subject") or "(제목 없음)",
             received_at=self._received_at(mail),
             message=self._message(mail),
         )
+
+    def send_mail(self, access_token: str | None, mail_cookie: str | None, request: TeamMailSend) -> TeamMailResult:
+        """본인 Gmail 주소로 메일을 보냅니다. 답장이면 원래 대화에 이어서 보냅니다."""
+        mail_token = self._mail_token(access_token, mail_cookie)
+        if not mail_token:
+            raise PermissionError("메일 연결이 필요합니다.")
+        message = EmailMessage(policy=SMTP)
+        message["To"] = request.to_email
+        message["Subject"] = request.subject
+        thread_id = None
+        if request.reply_mail_id:
+            original = self.repository.get_mail(mail_token, request.reply_mail_id)
+            thread_id = original.get("threadId")
+            original_id = " ".join(self._header(original, "message-id").split())
+            if original_id:
+                message["In-Reply-To"] = original_id
+                message["References"] = " ".join([*self._header(original, "references").split(), original_id])
+        message.set_content(request.message)
+        raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
+        if not self.repository.send_mail(mail_token, raw, thread_id).get("id"):
+            raise ConnectionError("구글이 메일 발송을 승인하지 않았습니다.")
+        return TeamMailResult(sent=True)
 
     def _mail_token(self, access_token: str | None, mail_cookie: str | None) -> str | None:
         refresh_token = self._own_token(access_token, mail_cookie)

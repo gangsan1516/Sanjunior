@@ -11,8 +11,8 @@ LOGIN_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 MESSAGES_URL = "https://gmail.googleapis.com/gmail/v1/users/me/messages"
-# 메일을 읽기만 할 수 있는 권한입니다. 보내기, 지우기, 읽음 표시는 할 수 없습니다.
-READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+# 메일을 읽고 보낼 수 있는 권한입니다. 지우거나 읽음 표시를 바꿀 수는 없습니다.
+SCOPES = ("https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send")
 PAGE_SIZE = 10
 
 
@@ -27,7 +27,7 @@ class GoogleMailRepository(TeamMailRepositoryPort):
             "client_id": client_id,
             "redirect_uri": redirect_uri,
             "response_type": "code",
-            "scope": READ_SCOPE,
+            "scope": " ".join(SCOPES),
             "state": state,
             "access_type": "offline",
             "prompt": "consent select_account",
@@ -36,8 +36,8 @@ class GoogleMailRepository(TeamMailRepositoryPort):
     def exchange_code(self, code: str, redirect_uri: str) -> str:
         result = self._token({"grant_type": "authorization_code", "code": code, "redirect_uri": redirect_uri})
         refresh_token = result.get("refresh_token")
-        if not refresh_token or READ_SCOPE not in str(result.get("scope", "")).split():
-            raise PermissionError("구글에서 메일 읽기 권한을 받지 못했습니다.")
+        if not refresh_token or not set(SCOPES) <= set(str(result.get("scope", "")).split()):
+            raise PermissionError("구글에서 메일 읽기와 보내기 권한을 받지 못했습니다.")
         return str(refresh_token)
 
     def refresh(self, refresh_token: str) -> str | None:
@@ -68,15 +68,24 @@ class GoogleMailRepository(TeamMailRepositoryPort):
     def get_mail(self, access_token: str, mail_id: str) -> dict:
         return self._gmail(f"{MESSAGES_URL}/{urllib.parse.quote(mail_id, safe='')}?format=full", access_token)
 
-    def _gmail(self, url: str, access_token: str) -> dict:
+    def send_mail(self, access_token: str, raw: str, thread_id: str | None) -> dict:
+        body = {"raw": raw, "threadId": thread_id} if thread_id else {"raw": raw}
+        return self._gmail(f"{MESSAGES_URL}/send", access_token, body)
+
+    def _gmail(self, url: str, access_token: str, body: dict | None = None) -> dict:
+        headers = {"Authorization": f"Bearer {access_token}"}
         try:
-            return self._send(url, headers={"Authorization": f"Bearer {access_token}"})
+            if body is None:
+                return self._send(url, headers=headers)
+            return self._send(url, json.dumps(body).encode("utf-8"), {**headers, "Content-Type": "application/json"})
         except urllib.error.HTTPError as error:
+            if body is not None and error.code == 400:
+                raise ConnectionError("구글이 메일을 받아들이지 않았습니다. 받는 사람 주소를 확인해 주세요.") from error
             if error.code in (400, 404):
                 raise LookupError("메일을 찾을 수 없습니다.") from error
             if error.code == 403:
-                raise ConnectionError("Gmail을 읽을 수 없습니다. 구글 콘솔에서 Gmail API를 켰는지 확인해 주세요.") from error
-            raise ConnectionError(f"Gmail을 읽지 못했습니다. ({error.code})") from error
+                raise ConnectionError("Gmail을 쓸 수 없습니다. 연결을 끊고 다시 연결하거나, 구글 콘솔에서 Gmail API를 켰는지 확인해 주세요.") from error
+            raise ConnectionError(f"Gmail 요청을 처리하지 못했습니다. ({error.code})") from error
 
     def _token(self, values: dict) -> dict:
         client_id, client_secret = self._config()
@@ -100,8 +109,8 @@ class GoogleMailRepository(TeamMailRepositoryPort):
         return client_id, client_secret
 
     @staticmethod
-    def _send(url: str, data: dict | None = None, headers: dict | None = None) -> dict:
-        body = urllib.parse.urlencode(data).encode("utf-8") if data else None
+    def _send(url: str, data: dict | bytes | None = None, headers: dict | None = None) -> dict:
+        body = urllib.parse.urlencode(data).encode("utf-8") if isinstance(data, dict) else data
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers or {}), timeout=10) as response:
                 content = response.read()

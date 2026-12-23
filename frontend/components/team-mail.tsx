@@ -1,10 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, Loader2, Mail } from "lucide-react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { ChevronLeft, Loader2, Mail, PenLine, Reply } from "lucide-react";
 import { adminFetch } from "@/components/mail-manager";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 
 type TeamMailItem = {
   mail_id: string;
@@ -21,11 +24,15 @@ type TeamMailDetail = {
   mail_id: string;
   from_name: string;
   from_email: string;
+  reply_email: string;
   subject: string;
   received_at: string;
   message: string;
 };
 
+type TeamMailSend = { to_email: string; subject: string; message: string; reply_mail_id: string | null };
+
+const EMPTY_DRAFT: TeamMailSend = { to_email: "", subject: "", message: "", reply_mail_id: null };
 const RESULT_MESSAGES: Record<string, string> = {
   cancelled: "메일 연결을 취소했습니다.",
   failed: "메일을 연결하지 못했습니다. 다시 시도해 주세요.",
@@ -39,10 +46,17 @@ function messageOf(reason: unknown): string {
   return reason instanceof Error ? reason.message : "메일을 불러오지 못했습니다.";
 }
 
+function replyDraft(mail: TeamMailDetail): TeamMailSend {
+  const subject = /^re:/i.test(mail.subject) ? mail.subject : `Re: ${mail.subject}`;
+  return { to_email: mail.reply_email, subject: subject.slice(0, 200), message: "", reply_mail_id: mail.mail_id };
+}
+
 /** 비서가 보여 주는 본인 메일입니다. result는 구글 연결 화면에서 돌아온 결과입니다. */
 export function TeamMail({ nickname, result, onClose }: { nickname: string; result: string | null; onClose: () => void }) {
   const [inbox, setInbox] = useState<TeamMailPage | null>(null);
   const [detail, setDetail] = useState<TeamMailDetail | null>(null);
+  const [draft, setDraft] = useState<TeamMailSend | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>((result && RESULT_MESSAGES[result]) ?? null);
 
@@ -60,6 +74,7 @@ export function TeamMail({ nickname, result, onClose }: { nickname: string; resu
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError(null);
+    setNotice(null);
     try {
       await action();
     } catch (reason) {
@@ -82,6 +97,25 @@ export function TeamMail({ nickname, result, onClose }: { nickname: string; resu
       setInbox({ connected: false, items: [], next_page_token: null });
     });
 
+  function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void run(async () => {
+      await adminFetch<{ sent: boolean }>("/auth/team/mail/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(draft),
+      });
+      setDraft(null);
+      setNotice("메일을 보냈습니다.");
+    });
+  }
+
+  function write(next: TeamMailSend | null) {
+    setError(null);
+    setNotice(null);
+    setDraft(next);
+  }
+
   const open = (mailId: string) =>
     run(async () => setDetail(await adminFetch<TeamMailDetail>(`/auth/team/mail/inbox/${encodeURIComponent(mailId)}`)));
 
@@ -92,7 +126,10 @@ export function TeamMail({ nickname, result, onClose }: { nickname: string; resu
           <DialogTitle>{`${nickname} 비서의 메일 보고`}</DialogTitle>
           <DialogDescription>내 메일은 나만 볼 수 있습니다. 관리자와 다른 팀원에게는 보이지 않습니다.</DialogDescription>
         </DialogHeader>
-        <div>{error && <p role="alert" className="text-sm text-destructive">{error}</p>}</div>
+        <div>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {notice && <p role="status" className="text-sm font-medium text-emerald-700">{notice}</p>}
+        </div>
         <div className="overflow-y-auto">
           {!inbox ? (
             !error && (
@@ -106,20 +143,65 @@ export function TeamMail({ nickname, result, onClose }: { nickname: string; resu
               <p>
                 아직 메일이 연결되지 않았습니다.
                 <br />
-                회사 메일이 도착하는 Gmail 계정을 연결하면 비서가 받은편지함을 보여 드립니다.
+                회사 메일이 도착하는 Gmail 계정을 연결하면 비서에게서 메일을 보고 쓸 수 있습니다.
               </p>
               <Button type="button" disabled={busy} onClick={() => void connect()}>
                 <Mail aria-hidden="true" />
-                내 Gmail 연결하기
+                구글 계정으로 연결하기
               </Button>
-              <p className="text-xs text-muted-foreground">읽기만 할 수 있고, 메일을 보내거나 지울 수 없습니다.</p>
+              <p className="text-xs text-muted-foreground">메일을 읽고 보내는 데만 쓰고, 지우지는 않습니다.</p>
             </div>
+          ) : draft ? (
+            <form onSubmit={send} className="grid gap-4 p-1">
+              <div className="grid gap-2">
+                <Label htmlFor="team-mail-to">받는 사람</Label>
+                <Input
+                  id="team-mail-to"
+                  type="email"
+                  maxLength={254}
+                  value={draft.to_email}
+                  onChange={(event) => setDraft({ ...draft, to_email: event.target.value })}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="team-mail-subject">제목</Label>
+                <Input
+                  id="team-mail-subject"
+                  maxLength={200}
+                  value={draft.subject}
+                  onChange={(event) => setDraft({ ...draft, subject: event.target.value })}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="team-mail-message">내용</Label>
+                <Textarea
+                  id="team-mail-message"
+                  rows={8}
+                  maxLength={10000}
+                  value={draft.message}
+                  onChange={(event) => setDraft({ ...draft, message: event.target.value })}
+                  required
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" disabled={busy} onClick={() => write(null)}>취소</Button>
+                <Button type="submit" disabled={busy}>{busy ? "보내는 중..." : "보내기"}</Button>
+              </div>
+            </form>
           ) : detail ? (
             <article className="grid gap-3 text-sm">
-              <Button type="button" variant="ghost" size="sm" className="justify-self-start" onClick={() => setDetail(null)}>
-                <ChevronLeft aria-hidden="true" />
-                목록으로
-              </Button>
+              <div className="flex justify-between gap-2">
+                <Button type="button" variant="ghost" size="sm" onClick={() => setDetail(null)}>
+                  <ChevronLeft aria-hidden="true" />
+                  목록으로
+                </Button>
+                <Button type="button" size="sm" onClick={() => write(replyDraft(detail))}>
+                  <Reply aria-hidden="true" />
+                  답장 쓰기
+                </Button>
+              </div>
               <h3 className="text-base font-bold break-words">{detail.subject}</h3>
               <p className="text-xs break-words text-muted-foreground">
                 {detail.from_name} {detail.from_email && `<${detail.from_email}>`} · {formatDate(detail.received_at)}
@@ -128,6 +210,12 @@ export function TeamMail({ nickname, result, onClose }: { nickname: string; resu
             </article>
           ) : (
             <>
+              <div className="flex justify-end pb-3">
+                <Button type="button" size="sm" onClick={() => write(EMPTY_DRAFT)}>
+                  <PenLine aria-hidden="true" />
+                  메일 쓰기
+                </Button>
+              </div>
               {inbox.items.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted-foreground">받은 메일이 없습니다.</p>
               ) : (
