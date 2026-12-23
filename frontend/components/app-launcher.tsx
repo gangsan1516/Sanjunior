@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { LayoutGrid, LogIn, LogOut } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
+import { DoorIcon } from "@/components/launcher-icons";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -13,7 +13,7 @@ import {
 import { LOGIN_PATH } from "@/lib/routes";
 import { useAuthStore } from "@/stores/auth-store";
 
-type LauncherItem = { href: string; icon: string; text: string };
+type LauncherItem = { href: string; icon: ReactNode; text: string };
 
 const itemClassName =
   "flex w-full flex-col items-center gap-1 rounded-md p-2 text-xs hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50";
@@ -64,7 +64,7 @@ export function AppLauncher({
                 disabled={checkingSession}
                 className={itemClassName}
               >
-                <LogOut aria-hidden="true" className="size-6" />
+                <DoorIcon />
                 <span>로그아웃</span>
               </button>
             ) : (
@@ -77,7 +77,7 @@ export function AppLauncher({
                 aria-disabled={checkingSession}
                 className={itemClassName}
               >
-                <LogIn aria-hidden="true" className="size-6" />
+                <DoorIcon />
                 <span>로그인</span>
               </Link>
             )}
@@ -89,13 +89,7 @@ export function AppLauncher({
                 onClick={() => setOpen(false)}
                 className={itemClassName}
               >
-                <Image
-                  src={item.icon}
-                  alt=""
-                  width={32}
-                  height={20}
-                  className="h-6 w-8 object-contain dark:invert"
-                />
+                {item.icon}
                 <span>{item.text}</span>
               </Link>
             </li>

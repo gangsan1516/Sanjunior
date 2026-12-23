@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { House, Moon, ShieldCheck, Sun } from "lucide-react";
 import { AppLauncher } from "@/components/app-launcher";
+import { BellIcon, CrystalBallIcon } from "@/components/launcher-icons";
 import { ToolsMenu } from "@/components/tools-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,8 +19,8 @@ import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
 
 const launcherLinks = [
-  { href: FEATURE_PATH, icon: "/ship-icon.png", text: "피처 작업" },
-  { href: SAJU_PATH, icon: "/tiger-icon.png", text: "사주풀이" },
+  { href: FEATURE_PATH, icon: <BellIcon />, text: "피처 작업" },
+  { href: SAJU_PATH, icon: <CrystalBallIcon />, text: "사주풀이" },
 ];
 
 export function AppNavigation() {

@@ -67,7 +67,7 @@ const ROOMS: Room[] = [
 ];
 
 // index.css의 dining-door 애니메이션 길이와 맞춥니다.
-const DOOR_MS = 2000;
+const DOOR_MS = 3000;
 const DOOR_COVERED_MS = 400;
 
 function Divider() {
@@ -84,6 +84,9 @@ function Doors() {
   return (
     <div aria-hidden="true" className="dining-doors fixed inset-0 z-50 overflow-hidden">
       <div className="dining-bloom absolute inset-0" />
+      <p className="absolute inset-0 flex items-center justify-center indent-[0.3em] font-noto-serif text-[clamp(1.75rem,5vw,3rem)] font-medium tracking-[0.3em] whitespace-nowrap text-[#3a2810]">
+        어서 오십시오
+      </p>
       <div className="dining-leaf dining-leaf-left" />
       <div className="dining-leaf dining-leaf-right" />
     </div>
