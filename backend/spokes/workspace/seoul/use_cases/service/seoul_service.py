@@ -17,7 +17,7 @@ from backend.spokes.workspace.seoul.domain.strategy.integer_programming_strategy
 from backend.spokes.workspace.seoul.domain.strategy.proportional_strategy import ProportionalStrategy
 from backend.spokes.workspace.seoul.domain.strategy.weighted_strategy import WeightedStrategy
 
-MERGED_PATH = Path(__file__).resolve().parents[1] / "data" / "derived.data" / "_merged.csv"
+MERGED_PATH = Path(__file__).resolve().parents[2] / "data" / "derived.data" / "_merged.csv"
 
 # _merged.csv 컬럼 → SeoulModel 프로퍼티입니다.
 MERGED_COLUMNS = {

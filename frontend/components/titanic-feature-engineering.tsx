@@ -132,9 +132,9 @@ const DERIVED_PROCESSING_OPTIONS_BY_FEATURE: Record<
 
 type FeatureChoice = { is_used: boolean; processing: string };
 
-const headClassName = "text-slate-200";
+const headClassName = "text-foreground";
 const selectClassName =
-  "h-8 w-44 border-white/15 bg-[#111111] text-white dark:bg-[#111111]";
+  "h-8 w-44 border-border bg-background text-foreground dark:bg-background";
 
 function featureLabel(feature: string) {
   return FEATURE_LABELS[feature] ?? feature;
@@ -145,7 +145,7 @@ function ScaleCell({ scale }: { scale: Scale }) {
   return (
     <TableCell>
       {SCALE_LABELS[scale]}{" "}
-      <span className="text-xs text-slate-400">{kind}</span>
+      <span className="text-xs text-muted-foreground">{kind}</span>
     </TableCell>
   );
 }
@@ -272,7 +272,7 @@ export function TitanicFeatureEngineering({
         aria-labelledby="titanic-feature-title"
         hidden={activeSection !== "preprocessing"}
       >
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div>
             <h3
               id="titanic-feature-title"
@@ -280,12 +280,12 @@ export function TitanicFeatureEngineering({
             >
               피처 엔지니어링
             </h3>
-            <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+            <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
               train.csv · 사용할 피처와 처리 방법을 선택하세요
             </p>
           </div>
           {selectableFeatures.length > 0 && (
-            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-slate-200">
+            <span className="rounded-full bg-muted px-3 py-1 text-[11px] text-foreground">
               사용 {usedFeatures.length} / {selectableFeatures.length}
             </span>
           )}
@@ -299,7 +299,7 @@ export function TitanicFeatureEngineering({
 
         <Table className="mt-4">
           <TableHeader>
-            <TableRow className="border-white/15 hover:bg-transparent">
+            <TableRow className="border-border hover:bg-transparent">
               <TableHead className={headClassName}>사용</TableHead>
               <TableHead className={headClassName}>피처</TableHead>
               <TableHead className={headClassName}>데이터 타입</TableHead>
@@ -317,24 +317,24 @@ export function TitanicFeatureEngineering({
                 return (
                   <TableRow
                     key={item.feature}
-                    className="border-white/15 bg-white/5 hover:bg-white/5"
+                    className="border-border bg-muted/50 hover:bg-muted/50"
                   >
                     <TableCell>
                       <Lock
                         aria-label="선택 불가"
-                        className="size-4 text-slate-400"
+                        className="size-4 text-muted-foreground"
                       />
                     </TableCell>
                     <TableCell>
                       {label}{" "}
-                      <span className="text-slate-400">({item.feature})</span>
+                      <span className="text-muted-foreground">({item.feature})</span>
                     </TableCell>
                     <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
                     <ScaleCell scale={item.scale} />
                     <TableCell>
                       {item.missing_count}건 · {item.missing_rate}%
                     </TableCell>
-                    <TableCell className="text-slate-400">—</TableCell>
+                    <TableCell className="text-muted-foreground">—</TableCell>
                     <TableCell className="font-semibold">정답 컬럼</TableCell>
                   </TableRow>
                 );
@@ -342,7 +342,7 @@ export function TitanicFeatureEngineering({
               return (
                 <TableRow
                   key={item.feature}
-                  className={`border-white/15 hover:bg-white/5 ${
+                  className={`border-border hover:bg-muted/50 ${
                     choice?.is_used ? "" : "opacity-50"
                   }`}
                 >
@@ -356,7 +356,7 @@ export function TitanicFeatureEngineering({
                     />
                   </TableCell>
                   <TableCell>
-                    {label} <span className="text-slate-400">({item.feature})</span>
+                    {label} <span className="text-muted-foreground">({item.feature})</span>
                   </TableCell>
                   <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
                   <ScaleCell scale={item.scale} />
@@ -367,7 +367,7 @@ export function TitanicFeatureEngineering({
                   </TableCell>
                   <TableCell
                     className={
-                      item.outlier_count ? "text-amber-300" : "text-slate-400"
+                      item.outlier_count ? "text-amber-300" : "text-muted-foreground"
                     }
                   >
                     {item.outlier_count === null ? "-" : `${item.outlier_count}건`}
@@ -401,23 +401,23 @@ export function TitanicFeatureEngineering({
           </TableBody>
         </Table>
 
-        <p className="mt-3 text-[11px] leading-4 text-slate-400">
+        <p className="mt-3 text-[11px] leading-4 text-muted-foreground">
           아웃라이어는 비율 척도 피처만 IQR(1.5배) 기준으로 계산합니다.
         </p>
 
         {derivedFeatures.length > 0 && (
           <section aria-labelledby="titanic-derived-title" className="mt-6">
-            <div className="flex flex-wrap items-baseline gap-2 border-b border-white/15 pb-3">
+            <div className="flex flex-wrap items-baseline gap-2 border-b border-border pb-3">
               <h4 id="titanic-derived-title" className="text-sm font-semibold">
                 파생 피처 · {derivedSelectedCount}개 선택
               </h4>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 연습용 선택입니다. 전처리 결과에는 반영되지 않습니다.
               </p>
             </div>
             <Table className="mt-2">
               <TableHeader>
-                <TableRow className="border-white/15 hover:bg-transparent">
+                <TableRow className="border-border hover:bg-transparent">
                   <TableHead className={headClassName}>사용</TableHead>
                   <TableHead className={headClassName}>피처</TableHead>
                   <TableHead className={headClassName}>데이터 타입</TableHead>
@@ -434,7 +434,7 @@ export function TitanicFeatureEngineering({
                   return (
                     <TableRow
                       key={item.feature}
-                      className="border-white/15 hover:bg-white/5"
+                      className="border-border hover:bg-muted/50"
                     >
                       <TableCell>
                         <Checkbox
@@ -449,12 +449,12 @@ export function TitanicFeatureEngineering({
                       </TableCell>
                       <TableCell>
                         {label}{" "}
-                        <span className="text-slate-400">({item.feature})</span>
+                        <span className="text-muted-foreground">({item.feature})</span>
                       </TableCell>
                       <TableCell>{DATA_TYPE_LABELS[item.data_type]}</TableCell>
                       <ScaleCell scale={item.scale} />
-                      <TableCell className="text-slate-400">—</TableCell>
-                      <TableCell className="text-slate-400">—</TableCell>
+                      <TableCell className="text-muted-foreground">—</TableCell>
+                      <TableCell className="text-muted-foreground">—</TableCell>
                       <TableCell>
                         <Select
                           value={choice?.processing ?? ""}
@@ -489,7 +489,7 @@ export function TitanicFeatureEngineering({
           </section>
         )}
 
-        <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-white/15 pt-4">
+        <div className="mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
           {applyError && (
             <p role="alert" className="mr-auto text-xs text-rose-400">
               {applyError}
@@ -499,7 +499,7 @@ export function TitanicFeatureEngineering({
             type="button"
             onClick={handleApply}
             disabled={isApplying || usedFeatures.length === 0}
-            className="h-10 bg-[#283847] px-6 text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
+            className="h-10 bg-primary px-6 text-primary-foreground hover:bg-primary/85 focus-visible:border-ring focus-visible:ring-ring/50"
           >
             {isApplying ? "적용 중..." : "전처리 적용"}
           </Button>
@@ -512,7 +512,7 @@ export function TitanicFeatureEngineering({
         hidden={activeSection !== "preprocess_result"}
       >
         {!result && (
-          <p className="rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-slate-300">
+          <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
             아직 결과가 없습니다. 02 데이터 진단 및 전처리에서 전처리 적용을 눌러
             주세요.
           </p>
@@ -527,17 +527,17 @@ export function TitanicFeatureEngineering({
               ].map((item) => (
                 <div
                   key={item.label}
-                  className="rounded-xl border border-white/15 p-3"
+                  className="rounded-xl border border-border p-3"
                 >
-                  <dt className="text-xs text-slate-300">{item.label}</dt>
+                  <dt className="text-xs text-muted-foreground">{item.label}</dt>
                   <dd className="mt-1 text-lg font-bold">{item.value}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-xs text-slate-300">상위 5행 미리보기</p>
+            <p className="mt-3 text-xs text-muted-foreground">상위 5행 미리보기</p>
             <Table className="mt-1">
               <TableHeader>
-                <TableRow className="border-white/15 hover:bg-transparent">
+                <TableRow className="border-border hover:bg-transparent">
                   {result.columns.map((column) => (
                     <TableHead key={column} className={headClassName}>
                       {column}
@@ -547,7 +547,7 @@ export function TitanicFeatureEngineering({
               </TableHeader>
               <TableBody>
                 {result.preview_rows.map((row, rowIndex) => (
-                  <TableRow key={rowIndex} className="border-white/15">
+                  <TableRow key={rowIndex} className="border-border">
                     {result.columns.map((column) => (
                       <TableCell key={column}>{row[column] ?? "-"}</TableCell>
                     ))}

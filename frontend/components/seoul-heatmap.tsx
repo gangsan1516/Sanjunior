@@ -18,8 +18,8 @@ type HeatmapGroup = {
 
 type SeoulHeatmapResponse = { groups: HeatmapGroup[] };
 
-// 어두운 자주색에서 밝은 살구색으로 가는 색 단계입니다(seaborn rocket과 비슷한 톤).
-const COLORS = ["#03051a", "#4c1d4b", "#a11a5b", "#e83f3f", "#f69c73", "#faebdd"];
+// 어두운 바탕에 맞춘 금색 한 가지 색조입니다. 값이 클수록 밝습니다.
+const COLORS = ["#2b2a18", "#5c4d23", "#8f713c", "#c9a45c", "#f8e8bf"];
 const LABEL_WIDTH = 70;
 const CELL_WIDTH = 72;
 const CELL_HEIGHT = 22;
@@ -71,7 +71,7 @@ function Heatmap({ group }: { group: HeatmapGroup }) {
         const y = TOP + rowIndex * CELL_HEIGHT;
         return (
           <g key={row.district}>
-            <text x={LABEL_WIDTH - 8} y={y + CELL_HEIGHT / 2} dy="0.32em" textAnchor="end" fill="#222">
+            <text x={LABEL_WIDTH - 8} y={y + CELL_HEIGHT / 2} dy="0.32em" textAnchor="end" fill="var(--foreground)">
               {row.district}
             </text>
             {row.values.map((value, column) => {
@@ -84,8 +84,8 @@ function Heatmap({ group }: { group: HeatmapGroup }) {
                     y={y}
                     width={CELL_WIDTH}
                     height={CELL_HEIGHT}
-                    fill={value === null ? "#e5e5e5" : colorAt(ratio)}
-                    stroke="#fff"
+                    fill={value === null ? "var(--muted)" : colorAt(ratio)}
+                    stroke="var(--background)"
                     strokeWidth={1.5}
                   >
                     <title>
@@ -97,7 +97,7 @@ function Heatmap({ group }: { group: HeatmapGroup }) {
                     y={y + CELL_HEIGHT / 2}
                     dy="0.32em"
                     textAnchor="middle"
-                    fill={value !== null && ratio < 0.75 ? "#fff" : "#222"}
+                    fill={value === null || ratio < 0.45 ? "#fff" : "#14100c"}
                     pointerEvents="none"
                   >
                     {value === null ? "-" : value.toFixed(1)}
@@ -113,8 +113,8 @@ function Heatmap({ group }: { group: HeatmapGroup }) {
         const x = LABEL_WIDTH + column * CELL_WIDTH + CELL_WIDTH / 2;
         return (
           <g key={crimeType} transform={`translate(${x},${TOP + plotHeight})`}>
-            <line y2={4} stroke="#222" />
-            <text y={16} textAnchor="middle" fill="#222">
+            <line y2={4} stroke="var(--muted-foreground)" />
+            <text y={16} textAnchor="middle" fill="var(--foreground)">
               {crimeType}
             </text>
           </g>
@@ -126,8 +126,8 @@ function Heatmap({ group }: { group: HeatmapGroup }) {
         const y = legendTop + legendHeight * (1 - tick);
         return (
           <g key={tick} transform={`translate(${legendX + LEGEND_WIDTH},${y})`}>
-            <line x2={4} stroke="#222" />
-            <text x={7} dy="0.32em" fill="#222">
+            <line x2={4} stroke="var(--muted-foreground)" />
+            <text x={7} dy="0.32em" fill="var(--foreground)">
               {Math.round(tick * group.color_max)}
             </text>
           </g>
@@ -136,7 +136,7 @@ function Heatmap({ group }: { group: HeatmapGroup }) {
       <text
         transform={`translate(${legendX + LEGEND_WIDTH + 48},${legendTop + legendHeight / 2}) rotate(-90)`}
         textAnchor="middle"
-        fill="#222"
+        fill="var(--foreground)"
         fontSize={11}
       >
         {group.legend_label}
@@ -190,7 +190,7 @@ export function SeoulHeatmap() {
             onClick={() => setGroupKey(item.key)}
             className={
               item.key === group.key
-                ? "rounded-lg bg-[#1d6b5c] px-3 py-1.5 text-sm font-bold text-white"
+                ? "rounded-lg bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground"
                 : "rounded-lg border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
             }
           >
@@ -200,7 +200,7 @@ export function SeoulHeatmap() {
       </div>
       <div className="mt-3 rounded-2xl border bg-muted/40 p-4">
         <p className="text-sm">{group.description}</p>
-        <div className="mt-3 rounded-xl bg-white p-3">
+        <div className="mt-3 rounded-xl border bg-background p-3">
           <Heatmap group={group} />
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">

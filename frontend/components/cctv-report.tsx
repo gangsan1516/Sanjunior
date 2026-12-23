@@ -30,14 +30,14 @@ export function CctvReport({ groups }: { groups: CctvSectionGroup[] }) {
       }}
       className="mx-auto mt-6 flex w-full max-w-[1180px] flex-col gap-3"
     >
-      <div className="relative flex h-48 items-center justify-between overflow-hidden rounded-2xl bg-linear-to-br from-slate-950 via-indigo-950 to-blue-800 px-8 text-white sm:h-64">
+      <div className="relative flex h-48 items-center justify-between overflow-hidden rounded-2xl bg-linear-to-br from-[#06120c] via-[#0e2a1e] to-[#1d5a42] px-8 sm:h-64">
         <div>
-          <p className="text-sm text-white/70">Seoul CCTV</p>
+          <p className="text-sm text-primary">Seoul CCTV</p>
           <p className="mt-1 text-2xl font-bold sm:text-3xl">
             서울 25개 자치구 데이터 분석
           </p>
         </div>
-        <Cctv aria-hidden="true" className="size-28 text-white/80 sm:size-40" />
+        <Cctv aria-hidden="true" className="size-28 text-primary/80 sm:size-40" />
       </div>
 
       <div className="flex justify-end">
@@ -78,7 +78,7 @@ export function CctvReport({ groups }: { groups: CctvSectionGroup[] }) {
 
       <article className="rounded-2xl border bg-card p-4 text-card-foreground sm:p-5">
         <header className="flex items-center gap-3 border-b pb-4">
-          <Cctv aria-hidden="true" className="size-10 shrink-0 text-blue-700" />
+          <Cctv aria-hidden="true" className="size-10 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
             <h1 className="text-lg font-bold leading-tight sm:text-2xl">
               내가 서울시장이라면 CCTV 1,000대를 어디에 배분할까?

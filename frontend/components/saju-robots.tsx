@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 // 십이간지 동물 로봇을 120×90 칸 안에 그립니다. 모두 오른쪽을 보고, 땅은 y=84입니다.
-export const ROBOT_CANVAS = "#0e1220";
+export const ROBOT_CANVAS = "#1b1026";
 export const ROBOT_LINE = "#e9e1cf";
-export const ROBOT_SIGNAL = "#7dd3fc";
-export const ROBOT_SEAL = "#c2412d";
-const METAL = "#1c2438";
-const METAL_DARK = "#141a2a";
+export const ROBOT_SIGNAL = "#cdb4f6";
+export const ROBOT_SEAL = "#b8433a";
+const METAL = "#33214a";
+const METAL_DARK = "#241634";
 export const ROBOT_WIDTH = 120;
 export const ROBOT_GROUND = 84;
 const GROUND = ROBOT_GROUND;

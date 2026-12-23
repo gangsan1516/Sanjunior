@@ -32,7 +32,7 @@ const ALGORITHM_LABELS: Record<string, string> = {
   NaiveBayes: "Naive Bayes",
 };
 
-const cellClassName = "border-r border-white/30 px-3 py-2 last:border-r-0";
+const cellClassName = "border-r border-border px-3 py-2 last:border-r-0";
 
 export function TitanicModelTraining() {
   const [isTraining, setIsTraining] = useState(false);
@@ -60,7 +60,7 @@ export function TitanicModelTraining() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold">알고리즘 성능 비교</h3>
-          <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+          <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
             정확도 · train.csv 5겹 교차검증 평균
           </p>
         </div>
@@ -68,7 +68,7 @@ export function TitanicModelTraining() {
           type="button"
           onClick={handleTrain}
           disabled={isTraining}
-          className="h-10 bg-[#283847] px-6 text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
+          className="h-10 bg-primary px-6 text-primary-foreground hover:bg-primary/85 focus-visible:border-ring focus-visible:ring-ring/50"
         >
           {isTraining ? "학습 중..." : result ? "다시 학습" : "모델 학습 시작"}
         </Button>
@@ -82,7 +82,7 @@ export function TitanicModelTraining() {
 
       <div aria-live="polite" aria-busy={isTraining}>
         {!result && !error && (
-          <p className="mt-4 rounded-xl border border-dashed border-white/15 p-6 text-center text-sm text-slate-300">
+          <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
             {isTraining
               ? "알고리즘을 학습하고 있습니다. 잠시만 기다려 주세요."
               : "모델 학습 시작을 누르면 알고리즘별 정확도를 비교합니다."}
@@ -90,13 +90,13 @@ export function TitanicModelTraining() {
         )}
         {result && (
           <>
-            <Table className="mt-5 border border-white/30 text-sm">
+            <Table className="mt-5 border border-border text-sm">
               <TableHeader>
-                <TableRow className="border-white/30 hover:bg-transparent">
-                  <TableHead className={`${cellClassName} text-center text-white`}>
+                <TableRow className="border-border hover:bg-transparent">
+                  <TableHead className={`${cellClassName} text-center text-foreground`}>
                     알고리즘
                   </TableHead>
-                  <TableHead className={`${cellClassName} text-center text-white`}>
+                  <TableHead className={`${cellClassName} text-center text-foreground`}>
                     정확도 (5겹 교차검증)
                   </TableHead>
                 </TableRow>
@@ -105,7 +105,7 @@ export function TitanicModelTraining() {
                 {result.scores.map((item) => (
                   <TableRow
                     key={item.name}
-                    className="border-white/30 hover:bg-white/5"
+                    className="border-border hover:bg-muted/50"
                   >
                     <TableCell className={cellClassName}>
                       {ALGORITHM_LABELS[item.name] ?? item.name}
@@ -121,14 +121,14 @@ export function TitanicModelTraining() {
                 ))}
               </TableBody>
             </Table>
-            <p className="mt-4 text-xs leading-5 text-slate-400">
+            <p className="mt-4 text-xs leading-5 text-muted-foreground">
               학습 데이터 {result.train_count}명 기준입니다. 모두 사망으로
               예측했을 때의 정확도는 {result.baseline_accuracy}%입니다.
             </p>
           </>
         )}
       </div>
-      <p className="mt-1 text-xs leading-5 text-slate-400">
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">
         객실 등급, 성별, 호칭, 나이대, 운임 밴드, 탑승 항구를 사용하며 02에서
         고른 전처리 방법은 반영되지 않습니다.
       </p>

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
-CRIME_PATH = Path(__file__).resolve().parents[1] / "data" / "crime.csv"
+CRIME_PATH = Path(__file__).resolve().parents[2] / "data" / "crime.csv"
 GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json"
 
 # 이름으로 찾으면 버스 정류장이나 다른 주소가 나오는 경찰서는 공식 주소로 찾습니다. (출처: 서울경찰청 홈페이지)

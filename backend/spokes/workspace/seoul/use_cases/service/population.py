@@ -4,7 +4,7 @@ import pandas as pd
 
 from backend.spokes.workspace.seoul.domain.model.population_model import PopulationModel
 
-POPULATION_PATH = Path(__file__).resolve().parents[1] / "data" / "population.csv"
+POPULATION_PATH = Path(__file__).resolve().parents[2] / "data" / "population.csv"
 
 
 class PopulationService:

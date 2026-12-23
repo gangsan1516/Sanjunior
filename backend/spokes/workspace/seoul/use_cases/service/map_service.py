@@ -5,7 +5,7 @@ import pandas as pd
 
 from backend.spokes.workspace.seoul.domain.model.map_model import DistrictMapModel, SeoulMapModel
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 MERGED_PATH = DATA_DIR / "derived.data" / "_merged.csv"
 STATION_PATH = DATA_DIR / "police_station.csv"
 BOUNDARY_PATH = DATA_DIR / "geo_data" / "seoul.json"

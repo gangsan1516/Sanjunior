@@ -4,7 +4,7 @@ import pandas as pd
 
 from backend.spokes.workspace.seoul.domain.model.crime_model import CrimeModel
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 
 class CrimeService:

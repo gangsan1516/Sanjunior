@@ -45,7 +45,7 @@ type TitanicPredictRequest = {
 type TitanicPredictResult = { survived: 0 | 1 };
 
 const fieldClassName =
-  "mt-1 h-10 w-full border-white/15 bg-[#111111] text-white dark:bg-[#111111] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50";
+  "mt-1 h-10 w-full border-border bg-background text-foreground dark:bg-background focus-visible:border-ring focus-visible:ring-ring/50";
 
 export function TitanicSurvivalDashboard() {
   const activeSection = useTitanicStore((state) => state.activeSection);
@@ -132,9 +132,9 @@ export function TitanicSurvivalDashboard() {
       <section
         id={TITANIC_CONTENT_ID}
         aria-labelledby="titanic-survival-title"
-        className="min-w-0 scroll-mt-28 rounded-2xl border border-white/15 bg-[#101010] p-4 text-white shadow-xl sm:p-5"
+        className="min-w-0 scroll-mt-28 rounded-2xl border border-border bg-card p-4 text-foreground shadow-xl sm:p-5"
       >
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 pb-4">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
           <div className="flex min-w-0 items-center gap-3">
             <Ship aria-hidden="true" className="size-6 shrink-0" />
             <div className="min-w-0">
@@ -144,17 +144,17 @@ export function TitanicSurvivalDashboard() {
               >
                 타이타닉 생존자 예측
               </h1>
-              <p className="mt-1 text-xs text-slate-300 sm:text-sm">
+              <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
                 Titanic · Machine Learning Project
               </p>
             </div>
           </div>
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] text-slate-200">
+          <span className="rounded-full bg-muted px-3 py-1 text-[11px] text-foreground">
             실습 프로젝트 01
           </span>
         </header>
 
-        <div className="mt-4 rounded-xl border border-white/15 p-3 sm:p-4">
+        <div className="mt-4 rounded-xl border border-border p-3 sm:p-4">
           <h2
             ref={headingRef}
             tabIndex={-1}
@@ -173,13 +173,13 @@ export function TitanicSurvivalDashboard() {
               {datasetSummary.map((item) => (
                 <div
                   key={item.label}
-                  className={`relative min-w-0 rounded-xl border border-white/15 p-3 ${
+                  className={`relative min-w-0 rounded-xl border border-border p-3 ${
                     item.href
-                      ? "transition-colors hover:border-cyan-300 hover:bg-white/5 has-[a:focus-visible]:border-cyan-300"
+                      ? "transition-colors hover:border-ring hover:bg-muted/50 has-[a:focus-visible]:border-ring"
                       : ""
                   }`}
                 >
-                  <dt className="text-xs leading-4 text-slate-300">
+                  <dt className="text-xs leading-4 text-muted-foreground">
                     {item.href ? (
                       <Link
                         href={item.href}
@@ -209,7 +209,7 @@ export function TitanicSurvivalDashboard() {
           <div hidden={activeSection !== "prediction"}>
             <section className="mx-auto max-w-md">
               <h3 className="text-base font-semibold">나의 생존 가능성 예측</h3>
-              <p className="mt-1 text-xs text-slate-300">
+              <p className="mt-1 text-xs text-muted-foreground">
                 내가 타이타닉에 탑승했다면?
               </p>
               <form className="mt-3 space-y-2" onSubmit={handlePredict}>
@@ -278,7 +278,7 @@ export function TitanicSurvivalDashboard() {
                 <Button
                   type="submit"
                   disabled={isPredicting}
-                  className="h-10 w-full bg-[#283847] text-white hover:bg-[#344a5c] focus-visible:border-cyan-300 focus-visible:ring-cyan-300/50"
+                  className="h-10 w-full bg-primary text-primary-foreground hover:bg-primary/85 focus-visible:border-ring focus-visible:ring-ring/50"
                 >
                   {isPredicting ? "예측 중..." : "생존 예측하기"}
                 </Button>
@@ -291,9 +291,9 @@ export function TitanicSurvivalDashboard() {
               )}
               <div
                 aria-live="polite"
-                className="mt-2 rounded-xl border border-white/15 p-3 text-center"
+                className="mt-2 rounded-xl border border-border p-3 text-center"
               >
-                <p className="text-xs text-slate-300">예측 결과</p>
+                <p className="text-xs text-muted-foreground">예측 결과</p>
                 {prediction ? (
                   <p
                     className={`mt-1 text-2xl font-bold ${
@@ -305,14 +305,14 @@ export function TitanicSurvivalDashboard() {
                     {prediction.survived === 1 ? "생존" : "사망"}
                   </p>
                 ) : (
-                  <p className="mt-1 text-sm text-slate-300">
+                  <p className="mt-1 text-sm text-muted-foreground">
                     {isPredicting
                       ? "예측하고 있습니다."
                       : "정보를 입력하고 생존 예측하기를 눌러 주세요."}
                   </p>
                 )}
               </div>
-              <p className="mt-3 text-xs leading-5 text-slate-400">
+              <p className="mt-3 text-xs leading-5 text-muted-foreground">
                 train.csv의 성별, 나이, 객실 등급으로 학습한 XGBoost 모델의
                 예측입니다. 04와 사용하는 피처가 달라 정확도도 다릅니다.
               </p>

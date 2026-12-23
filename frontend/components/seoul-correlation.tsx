@@ -40,8 +40,8 @@ const CELL_HEIGHT = 190;
 const MARGIN = { left: 48, right: 10, top: 10, bottom: 38 };
 const PLOT_WIDTH = CELL_WIDTH - MARGIN.left - MARGIN.right;
 const PLOT_HEIGHT = CELL_HEIGHT - MARGIN.top - MARGIN.bottom;
-const POINT_COLOR = "#4c72b0";
-const BAND_COLOR = "#4c72b0";
+const POINT_COLOR = "#c98a1f";
+const BAND_COLOR = "#c98a1f";
 
 type Domain = [number, number];
 
@@ -87,11 +87,11 @@ function Axes({
   const x = scale(xDomain, 0, PLOT_WIDTH);
   const y = scale(yDomain, PLOT_HEIGHT, 0);
   return (
-    <g fontSize={10} fill="#333">
-      <rect width={PLOT_WIDTH} height={PLOT_HEIGHT} fill="none" stroke="#222" />
+    <g fontSize={10} fill="var(--muted-foreground)">
+      <rect width={PLOT_WIDTH} height={PLOT_HEIGHT} fill="none" stroke="var(--muted-foreground)" />
       {ticks(xDomain).map((tick) => (
         <g key={`x${tick}`} transform={`translate(${x(tick)},${PLOT_HEIGHT})`}>
-          <line y2={4} stroke="#222" />
+          <line y2={4} stroke="var(--muted-foreground)" />
           <text y={15} textAnchor="middle">
             {formatTick(tick)}
           </text>
@@ -99,7 +99,7 @@ function Axes({
       ))}
       {ticks(yDomain).map((tick) => (
         <g key={`y${tick}`} transform={`translate(0,${y(tick)})`}>
-          <line x2={-4} stroke="#222" />
+          <line x2={-4} stroke="var(--muted-foreground)" />
           <text x={-7} dy="0.32em" textAnchor="end">
             {formatTick(tick)}
           </text>
@@ -201,7 +201,7 @@ function ScatterCell({
           </circle>
         ))}
       </g>
-      <text x={8} y={16} fontSize={11} fill="#222">
+      <text x={8} y={16} fontSize={11} fill="var(--foreground)">
         r = {pair.r >= 0 ? "+" : ""}
         {pair.r.toFixed(2)}
       </text>
@@ -294,7 +294,7 @@ export function SeoulCorrelation() {
             onClick={() => setGroupKey(item.key)}
             className={
               item.key === group.key
-                ? "rounded-lg bg-[#1d6b5c] px-3 py-1.5 text-sm font-bold text-white"
+                ? "rounded-lg bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground"
                 : "rounded-lg border bg-card px-3 py-1.5 text-sm font-medium hover:bg-muted"
             }
           >
@@ -304,7 +304,7 @@ export function SeoulCorrelation() {
       </div>
       <div className="mt-3 rounded-2xl border bg-muted/40 p-4">
         <p className="text-sm">{group.description}</p>
-        <div className="mt-3 rounded-xl bg-white p-3">
+        <div className="mt-3 rounded-xl border bg-background p-3">
           <PairPlot group={group} />
         </div>
         <p className="mt-2 text-center text-xs text-muted-foreground">

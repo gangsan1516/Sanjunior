@@ -14,7 +14,7 @@ from backend.spokes.workspace.seoul.domain.model.correlation_model import (
 )
 from backend.spokes.workspace.seoul.domain.model.heatmap_model import HeatmapGroupModel, HeatmapRowModel, SeoulHeatmapModel
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 CRIME_YEAR = 2021
 BAND_STEPS = 20
 

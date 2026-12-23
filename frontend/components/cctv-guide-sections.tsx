@@ -204,8 +204,8 @@ export function DataExplorationSection() {
       <div className="mt-3 rounded-xl border p-4 text-center text-sm">
         <ul className="grid gap-3 sm:grid-cols-3">
           {SOURCE_NODES.map((node) => (
-            <li key={node.name} className="rounded-xl bg-[#eef3fb] p-4">
-              <node.icon aria-hidden="true" className="mx-auto size-4 text-[#2f5fa7]" />
+            <li key={node.name} className="rounded-xl bg-muted p-4">
+              <node.icon aria-hidden="true" className="mx-auto size-4 text-primary" />
               <p className="mt-2 font-bold">{node.name}</p>
               <p className="text-xs text-muted-foreground">{node.detail}</p>
             </li>
@@ -229,7 +229,7 @@ export function DataExplorationSection() {
         <p aria-hidden="true" className="my-2 text-muted-foreground">
           ↓
         </p>
-        <div className="rounded-xl bg-[#eaf5ee] p-4">
+        <div className="rounded-xl bg-accent p-4">
           <p className="font-bold">서울시 범죄 데이터 분석</p>
           <p className="text-xs text-muted-foreground">25개 자치구 통합 데이터</p>
         </div>
@@ -344,7 +344,7 @@ export function GeocodingSection() {
             ) : null}
             <div
               className={`grid grid-cols-[10rem_1fr] rounded-lg px-3 py-2 ${
-                highlight ? "bg-[#e3ece8] text-[#1d6b5c]" : ""
+                highlight ? "bg-accent text-primary" : ""
               }`}
             >
               <b>{stage}</b>
@@ -546,7 +546,7 @@ export function ArchitectureSection() {
               {BACKEND_FOLDERS.map(([folder, files]) => (
                 <li key={folder}>
                   <p className="font-bold">
-                    <span aria-hidden="true" className="mr-1 text-[#1d6b5c]">
+                    <span aria-hidden="true" className="mr-1 text-primary">
                       ▼
                     </span>
                     {folder}/
@@ -579,8 +579,8 @@ export function ArchitectureSection() {
             <li aria-hidden="true" className="text-xs text-muted-foreground">
               ↓
             </li>
-            <li className="rounded-xl bg-[#e3ece8] p-3">
-              <p className="font-medium text-[#1d6b5c]">SeoulService · Facade</p>
+            <li className="rounded-xl bg-accent p-3">
+              <p className="font-medium text-primary">SeoulService · Facade</p>
               <p className="text-xs">하나의 요청을 받아 조건 구성부터 결과 검증까지 조율합니다.</p>
             </li>
           </ol>
@@ -605,7 +605,7 @@ export function ArchitectureSection() {
           03 선택 실습을 연결할 때 · <span className="font-normal">Adapter</span>
         </h3>
         <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <pre className="overflow-x-auto rounded-xl bg-[#1e1e1e] p-4 text-xs leading-relaxed text-[#d4d4d4]">
+          <pre className="overflow-x-auto rounded-xl bg-background p-4 text-xs leading-relaxed text-foreground">
             {ADAPTER_TREE}
           </pre>
           <p className="text-sm text-muted-foreground">
@@ -748,16 +748,16 @@ const DESIGN_PATTERNS = [
 
 const PATTERN_FLOW: { title: string; detail: string; tone: string; options?: string[] }[] = [
   { title: "사용자 질문", detail: "“치안 수요에 맞춰 CCTV 1,000대를 어떻게 나눌까?”", tone: "bg-card" },
-  { title: "Builder", detail: "설치 대수 · 연도 · 최소 · 최대 대수로 배분 조건 조립", tone: "bg-[#eef3fb]" },
+  { title: "Builder", detail: "설치 대수 · 연도 · 최소 · 최대 대수로 배분 조건 조립", tone: "bg-muted" },
   { title: "Facade — SeoulService", detail: "자료 읽기와 배분 흐름을 하나의 창구로 제공", tone: "bg-card" },
   {
     title: "Strategy",
     detail: "배분 전략 선택",
-    tone: "bg-[#eef3fb]",
+    tone: "bg-muted",
     options: ["균등 배분", "비례 배분", "가중치 배분", "탐욕 알고리즘", "정수계획법", "유전 알고리즘"],
   },
   { title: "Chain of Responsibility", detail: "예산 검증 → 제약 검증 → 형평성 검증", tone: "bg-card" },
-  { title: "최적화 결과", detail: "25개 자치구별 신규 CCTV 배분안", tone: "bg-[#eaf5ee]" },
+  { title: "최적화 결과", detail: "25개 자치구별 신규 CCTV 배분안", tone: "bg-accent" },
 ];
 
 const BUILDER_EXAMPLE = `request = (
@@ -823,8 +823,8 @@ export function DesignPatternSection() {
       <p className="mt-2 text-sm text-muted-foreground">
         배분 조건은 backend/seoul/builder/allocation_builder.py의 AllocationBuilder로 한 단계씩 조립합니다.
       </p>
-      <div className="mt-3 overflow-hidden rounded-xl bg-[#1e1e1e] text-sm text-[#d4d4d4]">
-        <p className="border-b border-white/10 px-4 py-2 text-xs font-bold text-white">&lt;/&gt; Python</p>
+      <div className="mt-3 overflow-hidden rounded-xl bg-background text-sm text-foreground">
+        <p className="border-b border-border px-4 py-2 text-xs font-bold text-foreground">&lt;/&gt; Python</p>
         <pre className="overflow-x-auto p-4">
           <code>{BUILDER_EXAMPLE}</code>
         </pre>

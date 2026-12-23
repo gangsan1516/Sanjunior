@@ -46,8 +46,8 @@ const METRICS: { key: MetricKey; label: string; unit: string }[] = [
 // 시뮬레이션 설정에서 전송한 배분 결과가 있을 때만 지도 지표에 추가됩니다.
 const ALLOCATION_METRIC = { key: "allocated_cctv" as MetricKey, label: "신규 배분(시뮬레이션)", unit: "대" };
 
-// 낮은 값에서 높은 값으로 가는 붉은색 단계입니다.
-const COLORS = ["#fee5d9", "#fcae91", "#fb6a4a", "#de2d26", "#a50f15"];
+// 어두운 바탕에 맞춘 금색 한 가지 색조입니다. 값이 클수록 밝습니다.
+const COLORS = ["#2b2a18", "#5c4d23", "#8f713c", "#c9a45c", "#f8e8bf"];
 const WIDTH = 900;
 const HEIGHT = 560;
 const PADDING = 48;
@@ -194,21 +194,21 @@ export function SeoulMap() {
   return (
     <section
       aria-labelledby="seoul-map-title"
-      className="mt-3 rounded-2xl bg-[#1e1e1e] p-4 text-[#f2f2f2] sm:p-6"
+      className="mt-3 rounded-2xl border bg-muted/40 p-4 sm:p-6"
     >
       <h3 id="seoul-map-title" className="text-xl font-bold">
         서울시 자치구별 CCTV·범죄 지도
       </h3>
       <dl className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
         {summaries.map(([label, value]) => (
-          <div key={label} className="rounded-lg bg-black px-3.5 py-3">
-            <dt className="text-xs text-[#c9c9c9]">{label}</dt>
+          <div key={label} className="rounded-lg border bg-background px-3.5 py-3">
+            <dt className="text-xs text-muted-foreground">{label}</dt>
             <dd className="text-lg font-bold">{value}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="relative mt-3 overflow-hidden rounded-xl border border-[#444] bg-[#e7e7e7] text-[#333]">
+      <div className="relative mt-3 overflow-hidden rounded-xl border bg-background">
         <svg
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
           role="img"
@@ -222,14 +222,14 @@ export function SeoulMap() {
                 x2={projection.x(longitude)}
                 y1={0}
                 y2={HEIGHT - 24}
-                stroke="#fff"
+                stroke="var(--muted)"
               />
               <text
                 x={projection.x(longitude)}
                 y={HEIGHT - 8}
                 textAnchor="middle"
                 fontSize={11}
-                fill="#555"
+                fill="var(--muted-foreground)"
               >
                 {longitude.toFixed(1)}
               </text>
@@ -237,8 +237,8 @@ export function SeoulMap() {
           ))}
           {LATITUDES.map((latitude) => (
             <g key={latitude}>
-              <line x1={40} x2={WIDTH} y1={projection.y(latitude)} y2={projection.y(latitude)} stroke="#fff" />
-              <text x={8} y={projection.y(latitude) + 4} fontSize={11} fill="#555">
+              <line x1={40} x2={WIDTH} y1={projection.y(latitude)} y2={projection.y(latitude)} stroke="var(--muted)" />
+              <text x={8} y={projection.y(latitude) + 4} fontSize={11} fill="var(--muted-foreground)">
                 {latitude.toFixed(1)}
               </text>
             </g>
@@ -248,7 +248,7 @@ export function SeoulMap() {
               key={item.district}
               points={points.map((point) => point.join(",")).join(" ")}
               fill={color}
-              stroke="#fff"
+              stroke="var(--background)"
               strokeWidth={1.5}
               role="button"
               tabIndex={0}
@@ -275,7 +275,7 @@ export function SeoulMap() {
                 key={item.district}
                 points={points.map((point) => point.join(",")).join(" ")}
                 fill="none"
-                stroke="#1a1a1a"
+                stroke="var(--foreground)"
                 strokeWidth={3}
                 pointerEvents="none"
               />
@@ -290,8 +290,8 @@ export function SeoulMap() {
                 dominantBaseline="middle"
                 fontSize={11}
                 fontWeight={600}
-                fill="#1a1a1a"
-                stroke="#fff"
+                fill="#fff"
+                stroke="#14100c"
                 strokeWidth={3}
                 paintOrder="stroke"
                 pointerEvents="none"
@@ -306,8 +306,8 @@ export function SeoulMap() {
                 cx={projection.x(item.station_longitude)}
                 cy={projection.y(item.station_latitude)}
                 r={5}
-                fill="#1d4ed8"
-                stroke="#fff"
+                fill="#3d95d6"
+                stroke="#14100c"
                 strokeWidth={1.5}
               >
                 <title>{item.station_name}</title>
@@ -315,7 +315,7 @@ export function SeoulMap() {
             ))}
         </svg>
 
-        <fieldset className="absolute top-2 right-2 rounded-md border border-[#aaa] bg-white px-2.5 py-1.5 text-sm shadow">
+        <fieldset className="absolute top-2 right-2 rounded-md border bg-card/95 px-2.5 py-1.5 text-sm shadow">
           <legend className="sr-only">지도에 표시할 지표</legend>
           <label htmlFor="seoul-map-metric" className="block font-bold">
             {metric.label}
@@ -331,16 +331,16 @@ export function SeoulMap() {
             onChange={(event) =>
               setPicked({ key: metrics[Number(event.target.value)].key, resultId })
             }
-            className="mt-1 w-48 cursor-pointer accent-[#de2d26]"
+            className="mt-1 w-48 cursor-pointer accent-primary"
           />
-          <div aria-hidden="true" className="flex w-48 justify-between text-[10px] text-[#777]">
+          <div aria-hidden="true" className="flex w-48 justify-between text-[10px] text-muted-foreground">
             {metrics.map((item, index) => (
-              <span key={item.key} className={index === metricIndex ? "font-bold text-[#a50f15]" : ""}>
+              <span key={item.key} className={index === metricIndex ? "font-bold text-primary" : ""}>
                 {index + 1}
               </span>
             ))}
           </div>
-          <hr className="my-1 border-[#ddd]" />
+          <hr className="my-1 border-border" />
           <label className="flex items-center gap-1.5">
             <input
               type="checkbox"
@@ -359,7 +359,7 @@ export function SeoulMap() {
           </label>
         </fieldset>
 
-        <div className="absolute right-2 bottom-2 rounded-md bg-white px-3 py-2 text-xs shadow">
+        <div className="absolute right-2 bottom-2 rounded-md border bg-card/95 px-3 py-2 text-xs shadow">
           <b className="mb-2 block">{metric.label}</b>
           <div className="flex h-24 gap-2">
             <i
@@ -381,18 +381,18 @@ export function SeoulMap() {
         </div>
       </div>
 
-      <section aria-live="polite" className="mt-3 rounded-xl border border-[#444] px-3.5 py-3">
+      <section aria-live="polite" className="mt-3 rounded-xl border px-3.5 py-3">
         {selected ? (
           <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="text-lg font-bold">{selected.district}</h4>
-              <p className="text-xs text-[#c9c9c9]">대표 경찰서 · {selected.station_name}</p>
+              <p className="text-xs text-muted-foreground">대표 경찰서 · {selected.station_name}</p>
             </div>
             <ul className="mt-3 space-y-2.5">
               {metrics.map((item, index) => (
                 <li key={item.key} className="text-sm">
                   <div className="flex justify-between gap-2">
-                    <span className={index === metricIndex ? "font-bold" : "text-[#c9c9c9]"}>
+                    <span className={index === metricIndex ? "font-bold" : "text-muted-foreground"}>
                       {item.label}
                     </span>
                     <span className="font-bold">
@@ -406,32 +406,32 @@ export function SeoulMap() {
                     aria-valuemin={0}
                     aria-valuemax={maxValues[item.key]}
                     aria-valuenow={valueOf(selected, item.key)}
-                    className="mt-1 h-2 overflow-hidden rounded-full bg-[#3a3a3a]"
+                    className="mt-1 h-2 overflow-hidden rounded-full bg-muted"
                   >
                     <div
-                      className="h-full rounded-full bg-[#de2d26] transition-[width] duration-500"
+                      className="h-full rounded-full bg-primary transition-[width] duration-500"
                       style={{ width: `${(valueOf(selected, item.key) / maxValues[item.key]) * 100}%` }}
                     />
                   </div>
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-[#c9c9c9]">막대 길이는 25개 구 중 가장 큰 값을 100%로 본 비율입니다.</p>
+            <p className="mt-2 text-xs text-muted-foreground">막대 길이는 25개 구 중 가장 큰 값을 100%로 본 비율입니다.</p>
           </>
         ) : (
-          <p className="text-sm text-[#c9c9c9]">지도에서 구를 누르면 해당 구의 데이터를 볼 수 있습니다.</p>
+          <p className="text-sm text-muted-foreground">지도에서 구를 누르면 해당 구의 데이터를 볼 수 있습니다.</p>
         )}
       </section>
 
-      <details className="mt-3 rounded-xl border border-[#444] px-3.5 py-3">
+      <details className="mt-3 rounded-xl border px-3.5 py-3">
         <summary className="cursor-pointer font-bold">자치구별 수치 표</summary>
         <div className="overflow-x-auto">
           <table className="mt-2.5 w-full border-collapse text-sm whitespace-nowrap">
             <thead>
               <tr>
-                <th className="border-b border-[#3a3a3a] px-2 py-1.5 text-left">자치구</th>
+                <th className="border-b border-border px-2 py-1.5 text-left">자치구</th>
                 {metrics.map((item) => (
-                  <th key={item.key} className="border-b border-[#3a3a3a] px-2 py-1.5 text-right">
+                  <th key={item.key} className="border-b border-border px-2 py-1.5 text-right">
                     {item.label}
                   </th>
                 ))}
@@ -440,9 +440,9 @@ export function SeoulMap() {
             <tbody>
               {tableRows.map((item) => (
                 <tr key={item.district}>
-                  <th className="border-b border-[#3a3a3a] px-2 py-1.5 text-left">{item.district}</th>
+                  <th className="border-b border-border px-2 py-1.5 text-left">{item.district}</th>
                   {metrics.map((metricItem) => (
-                    <td key={metricItem.key} className="border-b border-[#3a3a3a] px-2 py-1.5 text-right">
+                    <td key={metricItem.key} className="border-b border-border px-2 py-1.5 text-right">
                       {formatValue(metricItem.key, valueOf(item, metricItem.key))}
                     </td>
                   ))}
@@ -452,7 +452,7 @@ export function SeoulMap() {
           </table>
         </div>
       </details>
-      <p className="mt-3 text-sm leading-relaxed text-[#c9c9c9]">
+      <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
         CCTV와 인구는 2025년, 범죄는 2021년 자료라 연도가 다릅니다. 인구 1만 명당 범죄는 2021년
         범죄를 2021년 인구로 나눈 값이고, 나머지는 구별 총 수치입니다.
       </p>

@@ -15,7 +15,7 @@ import {
 } from "@/components/saju-robots";
 
 // 사주 영역의 아이덴티티 '결 AI'입니다. 십이간지 동물 로봇들이 홀로그램으로 사주를 읽어 주는 콘셉트이며,
-// 먹색 캔버스, 한지색 선, 하늘색 신호, 붉은 낙관, 오행 다섯 색을 씁니다.
+// 짙은 자두색 캔버스, 한지색 선, 라벤더색 신호, 붉은 낙관, 오행 다섯 색을 씁니다.
 const FIVE_ELEMENTS = [
   { name: "木", color: "#46b36a" },
   { name: "火", color: "#ef5a3c" },
@@ -252,7 +252,7 @@ export function SajuIdentity() {
             </text>
           ))}
           <rect x={22 + 6 * 25 - 9} y={31} width={18} height={2} rx={1} fill={SIGNAL} />
-          <text x={300} y={46} textAnchor="end" fontSize={9} fontFamily="monospace" fill={SIGNAL}>
+          <text x={300} y={46} textAnchor="end" fontSize={9} fill={SIGNAL}>
             2026 · 丙午年
           </text>
           {/* 열두 로봇의 시선이 모두 가운데 사주 홀로그램으로 모입니다. */}
@@ -281,7 +281,7 @@ export function SajuIdentity() {
             strokeOpacity={0.65}
             strokeDasharray="4 3"
           />
-          <text x={160} y={68} textAnchor="middle" fontSize={8} fontFamily="monospace" fill={SIGNAL}>
+          <text x={160} y={68} textAnchor="middle" fontSize={8} fill={SIGNAL}>
             四柱八字 · ANALYZING
           </text>
           <PillarBoxes x={118} y={76} width={19} height={40} gap={4} />
@@ -293,7 +293,7 @@ export function SajuIdentity() {
               <rect x={128} y={128 + index * 8} width={[60, 34, 48, 22, 40][index]} height={4} rx={2} fill={element.color} />
             </g>
           ))}
-          <ellipse cx={160} cy={240} rx={34} ry={7} fill="#1c2438" stroke={SIGNAL} strokeOpacity={0.7} />
+          <ellipse cx={160} cy={240} rx={34} ry={7} fill="#33214a" stroke={SIGNAL} strokeOpacity={0.7} />
           <ellipse cx={160} cy={237} rx={22} ry={4} fill={SIGNAL} opacity={0.5} />
           {GATHERING.map((seat) => (
             <g key={seat.branch}>
@@ -326,7 +326,7 @@ export function SajuIdentity() {
         </p>
         <h1 id="saju-identity-title" className="text-2xl font-black leading-tight">
           결 AI{" "}
-          <span className="font-mono text-sm font-bold tracking-[0.2em] text-sky-600 dark:text-sky-300">
+          <span className="font-mono text-sm font-bold tracking-[0.2em] text-primary">
             GYEOL.AI
           </span>
         </h1>
@@ -338,7 +338,7 @@ export function SajuIdentity() {
         <ElementDots />
         <ul className="flex flex-wrap gap-1.5">
           {["Rule Engine", "만세력 계산", "오행 벡터", "십이간지 로봇"].map((tag) => (
-            <li key={tag} className="rounded-md bg-muted px-2 py-1 font-mono text-xs">
+            <li key={tag} className="rounded-md bg-muted px-2 py-1 text-xs">
               {tag}
             </li>
           ))}
@@ -358,7 +358,7 @@ export function SajuIdentity() {
 export function SajuExplorations() {
   return (
     <section aria-labelledby="saju-explore-title" className="mt-10">
-      <p className="font-mono text-xs font-bold tracking-[0.2em] text-sky-600 dark:text-sky-300">
+      <p className="font-mono text-xs font-bold tracking-[0.2em] text-primary">
         EXPLORE · {EXPLORATIONS.length} ROBOTS
       </p>
       <h2 id="saju-explore-title" className="mt-1 text-2xl font-black">
@@ -381,7 +381,7 @@ export function SajuExplorations() {
                 floor={CARD_ROBOT.y + 84 * CARD_ROBOT.scale}
               />
               <Hologram eye={toCanvas(CARD_ROBOT, item.branch)} x={196} y={26} width={112} height={100}>
-                <text x={204} y={40} fontSize={9} fontFamily="monospace" fill={SIGNAL}>
+                <text x={204} y={40} fontSize={9} fill={SIGNAL}>
                   {item.branch} · {item.robot}
                 </text>
                 {HOLOGRAMS[item.id]}

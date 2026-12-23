@@ -134,7 +134,7 @@ export function AllocationSettings() {
             type="button"
             disabled={invalid || sending}
             onClick={send}
-            className="bg-[#1d6b5c] text-white hover:bg-[#17574b]"
+            className="bg-primary text-primary-foreground hover:bg-primary/85"
           >
             <Send aria-hidden="true" />
             {sending ? "계산 중" : "전송"}
@@ -168,7 +168,7 @@ export function AllocationSettings() {
               step={slider.step}
               value={settings[slider.key]}
               onChange={(event) => update(slider.key, Number(event.target.value))}
-              className="h-8 w-full cursor-pointer accent-[#1d6b5c]"
+              className="h-8 w-full cursor-pointer accent-primary"
             />
             <Input
               type="number"
@@ -192,7 +192,7 @@ export function AllocationSettings() {
                 <SelectItem
                   key={strategy.value}
                   value={strategy.value}
-                  className="focus:bg-[#e8f3ef] focus:text-[#1d6b5c]"
+                  className="focus:bg-accent focus:text-accent-foreground"
                 >
                   {strategy.label}
                 </SelectItem>

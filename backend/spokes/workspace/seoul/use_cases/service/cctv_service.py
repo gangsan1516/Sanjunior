@@ -4,7 +4,7 @@ from backend.spokes.workspace.seoul.domain.model.cctv_model import CctvModel, Cc
 from backend.spokes.workspace.seoul.use_cases.service.population import PopulationService
 from backend.spokes.workspace.seoul.use_cases.service.xlsx_reader import read_first_sheet
 
-CCTV_PATH = Path(__file__).resolve().parents[1] / "data" / "cctv.xlsx"
+CCTV_PATH = Path(__file__).resolve().parents[2] / "data" / "cctv.xlsx"
 
 
 class CctvService:
