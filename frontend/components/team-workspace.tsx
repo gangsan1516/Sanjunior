@@ -37,6 +37,7 @@ const HEIGHT = 960;
 const OUTSIDE_HEIGHT = 240;
 const OUTSIDE_SPOTS: Point[] = [[330, 1125], [550, 1125], [1050, 1125], [1270, 1125]];
 const REFRESH_MS = 5000;
+const PRESENCE_MS = 60_000;
 const DRAG_THRESHOLD = 6;
 const KEY_STEP = 20;
 const SNAP_DISTANCE = 60;
@@ -355,16 +356,20 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
           if (active) setError(reason instanceof Error ? reason.message : "팀원을 불러오지 못했습니다.");
         });
     }
-    // 들어올 때 한 번만 내 캐릭터를 나타나게 합니다. 실패해도 작업실은 보여 줍니다.
-    adminFetch<{ is_member: boolean }>("/auth/team/membership")
-      .catch(() => undefined)
-      .finally(() => {
-        if (active) load();
-      });
+    // 작업실이 열려 있다고 알립니다. 다른 탭을 보는 동안에도 보내고, 끊기면 백엔드가 캐릭터를 없앱니다.
+    // 실패해도 작업실은 보여 줍니다.
+    function notifyPresence() {
+      return adminFetch<{ is_member: boolean }>("/auth/team/membership").catch(() => undefined);
+    }
+    void notifyPresence().finally(() => {
+      if (active) load();
+    });
+    const presenceTimer = window.setInterval(() => void notifyPresence(), PRESENCE_MS);
     const timer = window.setInterval(load, REFRESH_MS);
     return () => {
       active = false;
       window.clearInterval(timer);
+      window.clearInterval(presenceTimer);
       window.clearTimeout(walkTimerRef.current);
       commuteTimers.forEach((commuteTimer) => window.clearTimeout(commuteTimer));
     };

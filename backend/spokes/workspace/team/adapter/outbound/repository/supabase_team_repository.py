@@ -6,7 +6,7 @@ import urllib.request
 
 from backend.spokes.workspace.team.use_cases.ports.team_repository_port import TeamRepositoryPort
 
-PROFILE_COLUMNS = "user_id,seat_id,nickname,color_key,accessory_key,role_key,position_x,position_y,has_joined,is_checked_in,login_email,users(email)"
+PROFILE_COLUMNS = "user_id,seat_id,nickname,color_key,accessory_key,role_key,position_x,position_y,has_joined,last_seen_at,is_checked_in,login_email,users(email)"
 
 
 class SupabaseTeamRepository(TeamRepositoryPort):

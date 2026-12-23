@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta, timezone
+
 from backend.shared.login.model.google_login_model import LoginUser
 from backend.shared.login.service.google_login_service import GoogleLoginService
 from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_schema import (
@@ -10,6 +12,9 @@ from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_schema imp
 )
 from backend.spokes.workspace.team.adapter.outbound.repository.supabase_team_repository import SupabaseTeamRepository
 from backend.spokes.workspace.team.use_cases.ports.team_repository_port import TeamRepositoryPort
+
+# 작업실 화면은 1분마다 신호를 보냅니다. 이 시간 동안 신호가 없으면 창을 닫은 것으로 봅니다.
+AWAY_AFTER = timedelta(minutes=5)
 
 
 class TeamInteractor:
@@ -24,14 +29,16 @@ class TeamInteractor:
         return TeamProfileList(items=items, meeting_active=bool(rows and rows[0]["is_active"]))
 
     def get_membership(self, access_token: str | None) -> TeamMembership:
-        """로그인한 사람이 팀원인지 알려 줍니다. 팀원이면 건물 밖에 캐릭터가 나타납니다."""
+        """로그인한 사람이 팀원인지 알려 줍니다. 팀원이면 접속 시각을 남기고, 캐릭터가 없었으면 건물 밖에 나타납니다."""
         try:
             own = self._own_profiles(access_token)
         except PermissionError:
             return TeamMembership(is_member=False)
         for item in own:
+            values = {"last_seen_at": datetime.now(timezone.utc).isoformat()}
             if not item.has_joined:
-                self._save(access_token, item.user_id, {"has_joined": True})
+                values |= {"has_joined": True, "is_checked_in": False, "position_x": None, "position_y": None}
+            self._save(access_token, item.user_id, values)
         return TeamMembership(is_member=bool(own))
 
     def leave(self, access_token: str | None) -> None:
@@ -109,6 +116,12 @@ class TeamInteractor:
             str(email).strip().lower() for email in ((row.get("users") or {}).get("email"), row["login_email"]) if email
         }
         is_own = (user.email or "").strip().lower() in emails
+        last_seen_at = row["last_seen_at"]
+        is_present = bool(
+            row["has_joined"]
+            and last_seen_at
+            and datetime.now(timezone.utc) - datetime.fromisoformat(last_seen_at) < AWAY_AFTER
+        )
         return TeamProfile(
             user_id=str(row["user_id"]),
             seat_id=row["seat_id"],
@@ -118,8 +131,8 @@ class TeamInteractor:
             role_key=row["role_key"],
             position_x=row["position_x"],
             position_y=row["position_y"],
-            has_joined=row["has_joined"],
-            is_checked_in=row["has_joined"] and row["is_checked_in"],
+            has_joined=is_present,
+            is_checked_in=is_present and row["is_checked_in"],
             is_own=is_own,
             can_edit=user.is_admin or is_own,
         )

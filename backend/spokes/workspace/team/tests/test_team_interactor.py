@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from pydantic import ValidationError
@@ -22,6 +23,7 @@ class FakeTeamRepository(TeamRepositoryPort):
         self.rows = [
             {"user_id": key, "seat_id": seat, "nickname": key, "color_key": "blue", "accessory_key": "none", "role_key": None,
              "position_x": None, "position_y": None, "has_joined": True, "is_checked_in": False, "login_email": None,
+             "last_seen_at": datetime.now(timezone.utc).isoformat(),
              "users": {"email": f"{key}@example.com"}}
             for seat, key in enumerate(("a", "b"), start=1)
         ]
@@ -86,6 +88,20 @@ class TestTeamInteractor(unittest.TestCase):
         self.assertEqual((back.has_joined, back.is_checked_in, back.role_key), (True, False, "architect"))
         self.login("other@example.com")
         self.assertFalse(self.interactor.get_membership("t").is_member)
+
+    def test_character_disappears_when_window_is_closed(self):
+        self.login("a@example.com")
+        self.interactor.check_in("t", "a", self.change)
+        row = self.interactor.repository.rows[0]
+        row["last_seen_at"] = (datetime.now(timezone.utc) - timedelta(minutes=4)).isoformat()
+        self.interactor.get_membership("t")
+        self.assertTrue(self.interactor.list_profiles("t").items[0].is_checked_in)
+        row["last_seen_at"] = (datetime.now(timezone.utc) - timedelta(minutes=6)).isoformat()
+        gone = self.interactor.list_profiles("t").items[0]
+        self.assertEqual((gone.has_joined, gone.is_checked_in), (False, False))
+        self.interactor.get_membership("t")
+        back = self.interactor.list_profiles("t").items[0]
+        self.assertEqual((back.has_joined, back.is_checked_in, back.nickname), (True, False, "새이름"))
 
     def test_member_can_use_registered_login_email(self):
         self.interactor.repository.rows[1]["login_email"] = "b.personal@example.com"
