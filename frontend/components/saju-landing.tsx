@@ -1,7 +1,4 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { SAJU_FOUR_PILLARS_PATH } from "@/lib/routes";
 import {
   Hologram,
   ROBOT_CANVAS as CANVAS,
@@ -210,15 +207,15 @@ const HOLOGRAMS: Record<string, ReactNode> = {
 };
 
 const EXPLORATIONS = [
-  { id: "four_pillars", branch: "寅", robot: "호랑이봇", title: "사주팔자", description: "생년월일시로 네 기둥과 오행 읽기", ready: true },
-  { id: "personality", branch: "申", robot: "원숭이봇", title: "성격 유형", description: "질문에 답하며 나의 결 분류하기", ready: false },
-  { id: "tarot", branch: "巳", robot: "뱀봇", title: "AI 타로", description: "카드를 뽑고 상징 풀어 보기", ready: false },
-  { id: "compatibility", branch: "卯", robot: "토끼봇", title: "궁합", description: "두 사람의 오행이 어울리는 방식", ready: false },
-  { id: "dream", branch: "亥", robot: "돼지봇", title: "꿈 해몽", description: "꿈 이야기를 자연어로 해석하기", ready: false },
-  { id: "numerology", branch: "子", robot: "쥐봇", title: "수비학", description: "생년월일을 숫자 하나로 줄이기", ready: false },
-  { id: "constellation", branch: "辰", robot: "용봇", title: "별자리", description: "생일로 보는 서양 별자리", ready: false },
-  { id: "career", branch: "午", robot: "말봇", title: "직업 결", description: "흥미와 기질로 맞는 길 찾기", ready: false },
-  { id: "ai_explore", branch: "酉", robot: "닭봇", title: "AI 대화 탐색", description: "대화를 나누며 나를 알아가기", ready: false },
+  { id: "four_pillars", branch: "寅", robot: "호랑이봇", title: "사주팔자", description: "생년월일시로 네 기둥과 오행 읽기" },
+  { id: "personality", branch: "申", robot: "원숭이봇", title: "성격 유형", description: "질문에 답하며 나의 결 분류하기" },
+  { id: "tarot", branch: "巳", robot: "뱀봇", title: "AI 타로", description: "카드를 뽑고 상징 풀어 보기" },
+  { id: "compatibility", branch: "卯", robot: "토끼봇", title: "궁합", description: "두 사람의 오행이 어울리는 방식" },
+  { id: "dream", branch: "亥", robot: "돼지봇", title: "꿈 해몽", description: "꿈 이야기를 자연어로 해석하기" },
+  { id: "numerology", branch: "子", robot: "쥐봇", title: "수비학", description: "생년월일을 숫자 하나로 줄이기" },
+  { id: "constellation", branch: "辰", robot: "용봇", title: "별자리", description: "생일로 보는 서양 별자리" },
+  { id: "career", branch: "午", robot: "말봇", title: "직업 결", description: "흥미와 기질로 맞는 길 찾기" },
+  { id: "ai_explore", branch: "酉", robot: "닭봇", title: "AI 대화 탐색", description: "대화를 나누며 나를 알아가기" },
 ];
 
 const CARD_ROBOT = { x: 14, y: 42, scale: 1.15 };
@@ -343,13 +340,6 @@ export function SajuIdentity() {
             </li>
           ))}
         </ul>
-        <Link
-          href={SAJU_FOUR_PILLARS_PATH}
-          className="mt-auto inline-flex items-center gap-1.5 self-start text-sm font-bold underline underline-offset-4"
-        >
-          호랑이봇에게 사주 보기
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Link>
       </div>
     </section>
   );
@@ -395,20 +385,9 @@ export function SajuExplorations() {
             <div className="p-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="font-bold">{item.title}</h3>
-                {item.ready ? (
-                  <Link
-                    href={SAJU_FOUR_PILLARS_PATH}
-                    className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold text-white"
-                    style={{ background: SEAL }}
-                  >
-                    시작하기
-                    <ArrowUpRight aria-hidden="true" className="size-3" />
-                  </Link>
-                ) : (
-                  <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                    준비 중
-                  </span>
-                )}
+                <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+                  준비 중
+                </span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{item.description}</p>
             </div>

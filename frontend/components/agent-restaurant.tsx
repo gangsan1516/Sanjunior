@@ -11,7 +11,7 @@ import {
   Bar, Bubble, Chair, Chandeliers, DiningTable, EntrancePlant, FortuneTable, HostDesk, iso, KitchenBack, KitchenPass,
   MailDesk, OfficeBack, OfficeFront, OfficeGlass, Piano, Plants, Room, SCENE_HEIGHT, SCENE_WIDTH, type Point,
 } from "@/components/restaurant-scene";
-import { ADMIN_GAME_LAB_PATH, ADMIN_SAJU_PATH, WORKSPACE_PATH } from "@/lib/routes";
+import { ADMIN_GAME_LAB_PATH, SAJU_PATH, WORKSPACE_PATH } from "@/lib/routes";
 
 export { OUTLINE } from "@/components/restaurant-robot";
 export type { Point } from "@/components/restaurant-scene";
@@ -27,7 +27,7 @@ function readSeenAt(): string | null {
   }
 }
 
-// 직원 명단입니다. 새 에이전트에게 역할을 줄 때 여기에 추가합니다. action이 있으면 눌러서 관리 화면을 엽니다.
+// 직원 명단입니다. 새 에이전트에게 역할을 줄 때 여기에 추가합니다. action이 있으면 눌러서 담당 화면을 엽니다.
 type StaffAction = "game-lab" | "saju" | "mail";
 type StaffSpec = { key: string; title: string; look: RobotLook; accent: string; at: Point; action?: StaffAction };
 
@@ -200,7 +200,7 @@ export function AgentRestaurant() {
 
   const actions: Record<StaffAction, { onSelect: () => void; label: string }> = {
     "game-lab": { onSelect: () => router.push(ADMIN_GAME_LAB_PATH), label: "게임 개발실 들어가기" },
-    saju: { onSelect: () => router.push(ADMIN_SAJU_PATH), label: "사주 관리 열기" },
+    saju: { onSelect: () => router.push(SAJU_PATH), label: "사주풀이 열기" },
     mail: { onSelect: openMail, label: "메일 관리 열기" },
   };
 

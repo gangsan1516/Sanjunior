@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowUpRight, CircleCheck, CircleX, Loader2 } from "lucide-react";
 import { fetchJson } from "@/lib/api";
-import { ADMIN_PATH, SAJU_FOUR_PILLARS_PATH, SAJU_PATH } from "@/lib/routes";
+import { ADMIN_PATH, SAJU_PATH } from "@/lib/routes";
 
 type ApiSpec = {
   paths?: Record<string, unknown>;
@@ -20,7 +20,6 @@ const SAJU_API_PATH = "/saju";
 
 const SAJU_PAGES = [
   { href: SAJU_PATH, title: "사주풀이 첫 화면", description: "나의 결 탐색 로봇들이 모여 있는 소개 화면입니다." },
-  { href: SAJU_FOUR_PILLARS_PATH, title: "사주팔자", description: "생년월일시를 넣으면 백엔드 사주 API로 팔자를 계산합니다." },
 ];
 
 function StatusLine({ status }: { status: ApiStatus }) {
