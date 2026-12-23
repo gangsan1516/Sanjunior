@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { BriefcaseBusiness, DoorOpen, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminFetch, MailManager, type InboxPage } from "@/components/mail-manager";
-import { ADMIN_SAJU_PATH, WORKSPACE_PATH } from "@/lib/routes";
+import { ADMIN_GAME_LAB_PATH, ADMIN_SAJU_PATH, WORKSPACE_PATH } from "@/lib/routes";
 
 // 아이소메트릭 식당 장면입니다. 바닥 격자 (0~10, 0~10)를 화면 좌표로 바꿉니다.
 const ORIGIN_X = 400;
@@ -266,7 +266,7 @@ function Robot({
   actionLabel?: string;
 }) {
   const { role, accent } = spec;
-  // 메일 담당과 점쟁이는 눌러서 각자 맡은 관리 화면을 엽니다.
+  // 요리 담당, 메일 담당, 점쟁이는 눌러서 각자 맡은 관리 화면을 엽니다.
   function handleKey(event: KeyboardEvent<SVGGElement>) {
     if (onSelect && (event.key === "Enter" || event.key === " ")) {
       event.preventDefault();
@@ -576,7 +576,9 @@ export function AgentRestaurant() {
         ? { onSelect: openMail, label: "메일 관리 열기" }
         : spec.role === "fortune"
           ? { onSelect: () => router.push(ADMIN_SAJU_PATH), label: "사주 관리 열기" }
-          : null;
+          : spec.role === "chef"
+            ? { onSelect: () => router.push(ADMIN_GAME_LAB_PATH), label: "게임 개발실 들어가기" }
+            : null;
     return (
       <g
         key={spec.role}
@@ -642,7 +644,7 @@ export function AgentRestaurant() {
               ? "대표님이 들어오셔서 비서들이 입구 앞에 모였고, 점쟁이는 테이블에서 점 볼 준비를 합니다."
               : "비서들이 식당에서 일하는 중입니다."}
             {mailCount != null && mailCount > 0 && ` 메일 담당이 새 문의 ${mailCount}건을 들고 있습니다.`}
-            {" 메일 담당을 누르면 메일 관리가, 점쟁이를 누르면 사주 관리가 열립니다."}
+            {" 메일 담당을 누르면 메일 관리가, 점쟁이를 누르면 사주 관리가, 요리 담당을 누르면 게임 개발실이 열립니다."}
             {mailError && ` (메일 확인 실패: ${mailError})`}
           </p>
           <div className="flex flex-wrap gap-2">
