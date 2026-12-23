@@ -166,7 +166,9 @@ export const useAuthStore = create<AuthState>()((set) => ({
   },
 
   async logout() {
+    let accessToken: string | null;
     try {
+      accessToken = sessionStorage.getItem("access_token");
       sessionStorage.removeItem("access_token");
     } catch {
       set({ sessionError: "로그아웃 상태를 저장할 수 없습니다." });
@@ -176,6 +178,8 @@ export const useAuthStore = create<AuthState>()((set) => ({
     try {
       const response = await fetch(`${getApiBaseUrl() ?? ""}/auth/logout`, {
         method: "POST",
+        // 백엔드가 이 토큰으로 본인 캐릭터를 작업실에서 없앱니다.
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
         credentials: "include",
       });
       if (!response.ok) throw new Error("로그아웃 실패");

@@ -355,7 +355,12 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
           if (active) setError(reason instanceof Error ? reason.message : "팀원을 불러오지 못했습니다.");
         });
     }
-    load();
+    // 들어올 때 한 번만 내 캐릭터를 나타나게 합니다. 실패해도 작업실은 보여 줍니다.
+    adminFetch<{ is_member: boolean }>("/auth/team/membership")
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) load();
+      });
     const timer = window.setInterval(load, REFRESH_MS);
     return () => {
       active = false;
@@ -604,7 +609,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
               open={walking || passes([MEETING.x, MEETING_DOOR_Y]) || passes([MEETING.x + MEETING.width, MEETING_DOOR_Y])}
             />
 
-            {/* 로그인한 적이 있는 팀원만 캐릭터가 있습니다. */}
+            {/* 로그인한 팀원만 캐릭터가 있습니다. */}
             {profiles.filter((profile) => profile.has_joined).map((profile) => {
               const outside = !profile.is_checked_in;
               const moving = Boolean(commutes[profile.user_id]) || (walking && !outside);

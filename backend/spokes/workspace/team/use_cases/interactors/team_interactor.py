@@ -18,20 +18,33 @@ class TeamInteractor:
         self.repository = repository or SupabaseTeamRepository()
 
     def list_profiles(self, access_token: str | None) -> TeamProfileList:
-        """팀원과 관리자에게만 팀원 프로필과 회의 상태를 돌려줍니다. 본인이 처음 들어왔으면 캐릭터를 만듭니다."""
-        items = [
-            self._save(access_token, item.user_id, {"has_joined": True}) if item.is_own and not item.has_joined else item
-            for item in self._visible_profiles(access_token, self._require_user(access_token))
-        ]
+        """팀원과 관리자에게만 팀원 프로필과 회의 상태를 돌려줍니다."""
+        items = self._visible_profiles(access_token, self._require_user(access_token))
         rows = self.repository.get_meeting(access_token or "")
         return TeamProfileList(items=items, meeting_active=bool(rows and rows[0]["is_active"]))
 
     def get_membership(self, access_token: str | None) -> TeamMembership:
-        """로그인한 사람이 팀원인지 알려 줍니다. 처음 로그인한 팀원이면 캐릭터도 만들어집니다."""
+        """로그인한 사람이 팀원인지 알려 줍니다. 팀원이면 건물 밖에 캐릭터가 나타납니다."""
         try:
-            return TeamMembership(is_member=any(item.is_own for item in self.list_profiles(access_token).items))
+            own = self._own_profiles(access_token)
         except PermissionError:
             return TeamMembership(is_member=False)
+        for item in own:
+            if not item.has_joined:
+                self._save(access_token, item.user_id, {"has_joined": True})
+        return TeamMembership(is_member=bool(own))
+
+    def leave(self, access_token: str | None) -> None:
+        """로그아웃하는 팀원의 캐릭터를 작업실에서 없앱니다. 닉네임, 역할, 모습은 남겨 둡니다."""
+        for item in self._own_profiles(access_token):
+            self._save(
+                access_token,
+                item.user_id,
+                {"has_joined": False, "is_checked_in": False, "position_x": None, "position_y": None},
+            )
+
+    def _own_profiles(self, access_token: str | None) -> list[TeamProfile]:
+        return [item for item in self._visible_profiles(access_token, self._require_user(access_token)) if item.is_own]
 
     def require_member(self, access_token: str | None) -> LoginUser:
         """로그인한 팀원이나 관리자인지 확인합니다."""

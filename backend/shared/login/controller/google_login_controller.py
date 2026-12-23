@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Cookie, HTTPException, Request, Response
+from fastapi import APIRouter, Cookie, Header, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 
 from backend.shared.login.model.google_login_model import LoginSession
@@ -29,6 +29,14 @@ def _landing_path(access_token: str, admin: bool) -> str:
         return "/workspace" if TeamInteractor().get_membership(access_token).is_member else ""
     except (LookupError, RuntimeError, ConnectionError):
         return ""  # 팀원인지 확인하지 못해도 로그인은 성공이므로 홈으로 보냅니다.
+
+
+def _leave_workspace(access_token: str) -> None:
+    """작업실에서 캐릭터를 없앱니다. 로그인이 이미 만료됐거나 팀원이 아니면 할 일이 없습니다."""
+    try:
+        TeamInteractor().leave(access_token)
+    except (HTTPException, PermissionError, LookupError, RuntimeError, ConnectionError) as error:
+        print(f"[LOGOUT] 작업실 캐릭터를 없애지 못했습니다: {error}", flush=True)  # 로그아웃은 계속합니다.
 
 
 @router.get("/google/login")
@@ -78,8 +86,16 @@ def get_session(access_token: str | None = Cookie(default=None)):
 
 
 @router.post("/logout", response_model=LoginSession)
-def logout(request: Request, response: Response, access_token: str | None = Cookie(default=None)):
-    """구글 로그인을 끝내고 쿠키를 지웁니다."""
+def logout(
+    request: Request,
+    response: Response,
+    authorization: str | None = Header(default=None),
+    access_token: str | None = Cookie(default=None),
+):
+    """작업실 캐릭터를 없애고, 구글 로그인을 끝내고 쿠키를 지웁니다."""
+    bearer = (authorization or "").removeprefix("Bearer ").strip()
+    for token in {bearer, access_token or ""} - {""}:
+        _leave_workspace(token)
     GoogleLoginService().logout(access_token)
     response.delete_cookie(TOKEN_COOKIE, **_cookie_options(request, "/auth"))
     return LoginSession(approved=False, user=None)

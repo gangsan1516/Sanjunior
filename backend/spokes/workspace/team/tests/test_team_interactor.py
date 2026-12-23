@@ -67,7 +67,7 @@ class TestTeamInteractor(unittest.TestCase):
         with self.assertRaises(LookupError):
             self.interactor.update_profile("t", "none", self.change)
 
-    def test_character_is_created_on_first_login_only(self):
+    def test_character_appears_on_login_and_disappears_on_logout(self):
         for row in self.interactor.repository.rows:
             row.update(has_joined=False, is_checked_in=True)
         self.login("boss@example.com", is_admin=True)
@@ -77,6 +77,13 @@ class TestTeamInteractor(unittest.TestCase):
         self.login("a@example.com")
         self.assertTrue(self.interactor.get_membership("t").is_member)
         self.assertEqual([item.has_joined for item in self.interactor.list_profiles("t").items], [True, False])
+        self.interactor.check_in("t", "a", self.change)
+        self.interactor.leave("t")
+        gone = self.interactor.list_profiles("t").items[0]
+        self.assertEqual((gone.has_joined, gone.is_checked_in, gone.nickname), (False, False, "새이름"))
+        self.assertTrue(self.interactor.get_membership("t").is_member)
+        back = self.interactor.list_profiles("t").items[0]
+        self.assertEqual((back.has_joined, back.is_checked_in, back.role_key), (True, False, "architect"))
         self.login("other@example.com")
         self.assertFalse(self.interactor.get_membership("t").is_member)
 
