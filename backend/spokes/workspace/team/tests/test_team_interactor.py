@@ -1,0 +1,138 @@
+import unittest
+from unittest.mock import patch
+
+from pydantic import ValidationError
+
+from backend.shared.login.model.google_login_model import LoginSession, LoginUser
+from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_schema import (
+    TeamMeeting,
+    TeamPositionUpdate,
+    TeamProfileUpdate,
+)
+from backend.spokes.workspace.team.use_cases.interactors.team_interactor import TeamInteractor
+from backend.spokes.workspace.team.use_cases.ports.team_repository_port import TeamRepositoryPort
+
+SESSION = "backend.spokes.workspace.team.use_cases.interactors.team_interactor.GoogleLoginService.get_session"
+
+
+class FakeTeamRepository(TeamRepositoryPort):
+
+    def __init__(self):
+        self.is_active = False
+        self.rows = [
+            {"user_id": key, "seat_id": seat, "nickname": key, "color_key": "blue", "accessory_key": "none", "role_key": None,
+             "position_x": None, "position_y": None, "has_joined": True, "is_checked_in": False, "login_email": None,
+             "users": {"email": f"{key}@example.com"}}
+            for seat, key in enumerate(("a", "b"), start=1)
+        ]
+
+    def list_profiles(self, access_token: str) -> list[dict]:
+        return self.rows
+
+    def update_profile(self, access_token: str, user_id: str, values: dict) -> list[dict]:
+        row = next(row for row in self.rows if row["user_id"] == user_id)
+        row.update(values)
+        return [row]
+
+    def get_meeting(self, access_token: str) -> list[dict]:
+        return [{"is_active": self.is_active}]
+
+    def update_meeting(self, access_token: str, is_active: bool) -> list[dict]:
+        self.is_active = is_active
+        return self.get_meeting(access_token)
+
+
+class TestTeamInteractor(unittest.TestCase):
+
+    def setUp(self):
+        self.interactor = TeamInteractor(FakeTeamRepository())
+        self.change = TeamProfileUpdate(nickname=" 새이름 ", color_key="pink", accessory_key="crown", role_key="architect")
+
+    def login(self, email: str | None, is_admin: bool = False):
+        user = LoginUser(id="1", email=email, name=None, is_admin=is_admin) if email else None
+        patcher = patch(SESSION, return_value=LoginSession(approved=user is not None, user=user))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_member_edits_only_own_profile(self):
+        self.login("A@example.com")
+        self.assertEqual([item.can_edit for item in self.interactor.list_profiles("t").items], [True, False])
+        self.assertEqual(self.interactor.update_profile("t", "a", self.change).nickname, "새이름")
+        with self.assertRaises(PermissionError):
+            self.interactor.update_profile("t", "b", self.change)
+
+    def test_admin_edits_everyone(self):
+        self.login("boss@example.com", is_admin=True)
+        self.assertEqual(self.interactor.update_profile("t", "b", self.change).color_key, "pink")
+        with self.assertRaises(LookupError):
+            self.interactor.update_profile("t", "none", self.change)
+
+    def test_character_is_created_on_first_login_only(self):
+        for row in self.interactor.repository.rows:
+            row.update(has_joined=False, is_checked_in=True)
+        self.login("boss@example.com", is_admin=True)
+        items = self.interactor.list_profiles("t").items
+        self.assertEqual([(item.has_joined, item.is_checked_in) for item in items], [(False, False)] * 2)
+        self.assertFalse(self.interactor.get_membership("t").is_member)
+        self.login("a@example.com")
+        self.assertTrue(self.interactor.get_membership("t").is_member)
+        self.assertEqual([item.has_joined for item in self.interactor.list_profiles("t").items], [True, False])
+        self.login("other@example.com")
+        self.assertFalse(self.interactor.get_membership("t").is_member)
+
+    def test_member_can_use_registered_login_email(self):
+        self.interactor.repository.rows[1]["login_email"] = "b.personal@example.com"
+        self.login("B.Personal@example.com")
+        self.assertEqual([item.is_own for item in self.interactor.list_profiles("t").items], [False, True])
+
+    def test_member_starts_meeting_but_outsider_cannot(self):
+        self.login("a@example.com")
+        self.assertFalse(self.interactor.list_profiles("t").meeting_active)
+        self.interactor.update_meeting("t", TeamMeeting(is_active=True))
+        self.assertTrue(self.interactor.list_profiles("t").meeting_active)
+        self.login("other@example.com")
+        with self.assertRaises(PermissionError):
+            self.interactor.update_meeting("t", TeamMeeting(is_active=False))
+
+    def test_outsider_and_guest_are_rejected(self):
+        self.login("other@example.com")
+        with self.assertRaises(PermissionError):
+            self.interactor.list_profiles("t")
+        self.login(None)
+        with self.assertRaises(PermissionError):
+            self.interactor.list_profiles(None)
+
+    def test_invalid_values_are_rejected(self):
+        for nickname, color_key in (("  ", "blue"), ("가" * 11, "blue"), ("이름", "rainbow")):
+            with self.assertRaises(ValidationError):
+                TeamProfileUpdate(nickname=nickname, color_key=color_key, accessory_key="none", role_key="developer")
+        for role_key in (None, "boss"):
+            with self.assertRaises(ValidationError):
+                TeamProfileUpdate(nickname="이름", color_key="blue", accessory_key="none", role_key=role_key)
+        with self.assertRaises(ValidationError):
+            TeamPositionUpdate(position_x=1801, position_y=0)
+
+    def test_member_moves_only_own_robot(self):
+        self.login("a@example.com")
+        move = TeamPositionUpdate(position_x=900, position_y=1000)
+        moved = self.interactor.update_profile("t", "a", move)
+        self.assertEqual((moved.position_x, moved.position_y, moved.nickname), (900, 1000, "a"))
+        with self.assertRaises(PermissionError):
+            self.interactor.update_profile("t", "b", move)
+
+    def test_member_checks_in_and_out_only_self(self):
+        self.login("a@example.com")
+        self.assertEqual([item.is_own for item in self.interactor.list_profiles("t").items], [True, False])
+        arrived = self.interactor.check_in("t", "a", self.change)
+        self.assertEqual((arrived.is_checked_in, arrived.nickname, arrived.role_key), (True, "새이름", "architect"))
+        self.interactor.update_profile("t", "a", TeamPositionUpdate(position_x=900, position_y=900))
+        left = self.interactor.check_out("t", "a")
+        self.assertEqual((left.is_checked_in, left.nickname, left.position_x), (False, "새이름", None))
+        with self.assertRaises(PermissionError):
+            self.interactor.check_in("t", "b", self.change)
+        with self.assertRaises(PermissionError):
+            self.interactor.check_out("t", "b")
+
+
+if __name__ == "__main__":
+    unittest.main()

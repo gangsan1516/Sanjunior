@@ -1,0 +1,112 @@
+from backend.shared.login.model.google_login_model import LoginUser
+from backend.shared.login.service.google_login_service import GoogleLoginService
+from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_schema import (
+    TeamMeeting,
+    TeamMembership,
+    TeamPositionUpdate,
+    TeamProfile,
+    TeamProfileList,
+    TeamProfileUpdate,
+)
+from backend.spokes.workspace.team.adapter.outbound.repository.supabase_team_repository import SupabaseTeamRepository
+from backend.spokes.workspace.team.use_cases.ports.team_repository_port import TeamRepositoryPort
+
+
+class TeamInteractor:
+
+    def __init__(self, repository: TeamRepositoryPort | None = None):
+        self.repository = repository or SupabaseTeamRepository()
+
+    def list_profiles(self, access_token: str | None) -> TeamProfileList:
+        """팀원과 관리자에게만 팀원 프로필과 회의 상태를 돌려줍니다. 본인이 처음 들어왔으면 캐릭터를 만듭니다."""
+        items = [
+            self._save(access_token, item.user_id, {"has_joined": True}) if item.is_own and not item.has_joined else item
+            for item in self._visible_profiles(access_token, self._require_user(access_token))
+        ]
+        rows = self.repository.get_meeting(access_token or "")
+        return TeamProfileList(items=items, meeting_active=bool(rows and rows[0]["is_active"]))
+
+    def get_membership(self, access_token: str | None) -> TeamMembership:
+        """로그인한 사람이 팀원인지 알려 줍니다. 처음 로그인한 팀원이면 캐릭터도 만들어집니다."""
+        try:
+            return TeamMembership(is_member=any(item.is_own for item in self.list_profiles(access_token).items))
+        except PermissionError:
+            return TeamMembership(is_member=False)
+
+    def require_member(self, access_token: str | None) -> LoginUser:
+        """로그인한 팀원이나 관리자인지 확인합니다."""
+        user = self._require_user(access_token)
+        self._visible_profiles(access_token, user)
+        return user
+
+    def update_meeting(self, access_token: str | None, request: TeamMeeting) -> TeamMeeting:
+        """회의를 시작하거나 끝냅니다. 팀원과 관리자 모두 할 수 있습니다."""
+        self._visible_profiles(access_token, self._require_user(access_token))
+        rows = self.repository.update_meeting(access_token or "", request.is_active)
+        if not rows:
+            raise PermissionError("Supabase가 변경을 승인하지 않았습니다.")
+        return TeamMeeting(is_active=rows[0]["is_active"])
+
+    def update_profile(
+        self, access_token: str | None, user_id: str, request: TeamProfileUpdate | TeamPositionUpdate
+    ) -> TeamProfile:
+        """본인의 꾸미기 설정이나 위치를 바꿉니다. 관리자는 모든 프로필을 바꿀 수 있습니다."""
+        return self._save(access_token, user_id, request.model_dump())
+
+    def check_in(self, access_token: str | None, user_id: str, request: TeamProfileUpdate) -> TeamProfile:
+        """꾸미기 설정을 저장하고 자기 책상으로 출근합니다. 저장된 위치가 없으면 자기 책상입니다."""
+        values = {**request.model_dump(), "is_checked_in": True, "position_x": None, "position_y": None}
+        return self._save(access_token, user_id, values)
+
+    def check_out(self, access_token: str | None, user_id: str) -> TeamProfile:
+        """건물 밖으로 퇴근합니다."""
+        return self._save(access_token, user_id, {"is_checked_in": False, "position_x": None, "position_y": None})
+
+    def _save(self, access_token: str | None, user_id: str, values: dict) -> TeamProfile:
+        user = self._require_user(access_token)
+        target = next(
+            (item for item in self._visible_profiles(access_token, user) if item.user_id == user_id), None
+        )
+        if target is None:
+            raise LookupError("팀원을 찾을 수 없습니다.")
+        if not target.can_edit:
+            raise PermissionError("본인의 로봇만 바꿀 수 있습니다.")
+        rows = self.repository.update_profile(access_token or "", user_id, values)
+        if not rows:
+            raise PermissionError("Supabase가 변경을 승인하지 않았습니다.")
+        return self._profile(rows[0], user)
+
+    def _visible_profiles(self, access_token: str | None, user: LoginUser) -> list[TeamProfile]:
+        items = [self._profile(row, user) for row in self.repository.list_profiles(access_token or "")]
+        if not user.is_admin and not any(item.can_edit for item in items):
+            raise PermissionError("팀원만 들어올 수 있습니다.")
+        return items
+
+    @staticmethod
+    def _require_user(access_token: str | None) -> LoginUser:
+        session = GoogleLoginService().get_session(access_token)
+        if not session.approved or not session.user:
+            raise PermissionError("로그인이 필요합니다.")
+        return session.user
+
+    @staticmethod
+    def _profile(row: dict, user: LoginUser) -> TeamProfile:
+        # 명단의 이메일과 다른 계정으로 로그인하는 팀원은 login_email에 그 계정이 등록돼 있습니다.
+        emails = {
+            str(email).strip().lower() for email in ((row.get("users") or {}).get("email"), row["login_email"]) if email
+        }
+        is_own = (user.email or "").strip().lower() in emails
+        return TeamProfile(
+            user_id=str(row["user_id"]),
+            seat_id=row["seat_id"],
+            nickname=row["nickname"],
+            color_key=row["color_key"],
+            accessory_key=row["accessory_key"],
+            role_key=row["role_key"],
+            position_x=row["position_x"],
+            position_y=row["position_y"],
+            has_joined=row["has_joined"],
+            is_checked_in=row["has_joined"] and row["is_checked_in"],
+            is_own=is_own,
+            can_edit=user.is_admin or is_own,
+        )

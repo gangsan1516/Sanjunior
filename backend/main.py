@@ -19,6 +19,8 @@ from backend.spokes.launcher.feature.controller.feature_controller import router
 from backend.shared.login.controller.google_login_controller import router as google_login_router
 from backend.spokes.admin.mail.adapter.inbound.api.v1.router.mail_admin_router import router as mail_admin_router
 from backend.spokes.admin.mail.adapter.inbound.api.v1.router.mail_router import router as mail_router
+from backend.spokes.workspace.team.adapter.inbound.api.v1.router.team_mail_router import router as team_mail_router
+from backend.spokes.workspace.team.adapter.inbound.api.v1.router.team_router import router as team_router
 from backend.spokes.workspace.titanic.adapter.inbound.api.v1.router.titanic_router import router as titanic_router
 
 
@@ -89,6 +91,8 @@ app.include_router(seoul_router)
 app.include_router(google_login_router)
 app.include_router(mail_router)
 app.include_router(mail_admin_router)
+app.include_router(team_router)
+app.include_router(team_mail_router)
 
 
 @app.get("/")

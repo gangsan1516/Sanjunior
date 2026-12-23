@@ -14,6 +14,7 @@ import {
   HOME_PATH,
   SAJU_PATH,
   TITANIC_PATH,
+  WORKSPACE_PATH,
 } from "@/lib/routes";
 import { useAuthStore } from "@/stores/auth-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -35,8 +36,9 @@ export function AppNavigation() {
   const pathname = decodeURIComponent(usePathname());
   const isDarkMode = useUiStore((state) => state.isDarkMode);
   const toggleTheme = useUiStore((state) => state.toggleTheme);
-  const isAdmin = useAuthStore((state) => state.authenticated && state.isAdmin);
-  const onAdminPage = pathname === ADMIN_PATH;
+  const authenticated = useAuthStore((state) => state.authenticated);
+  const isAdmin = useAuthStore((state) => state.isAdmin);
+  const inRestaurant = pathname === ADMIN_PATH || pathname === WORKSPACE_PATH;
 
   return (
     <>
@@ -67,11 +69,11 @@ export function AppNavigation() {
           <Input aria-label="검색" placeholder="search" className="pl-9" />
         </div>
         <AppLauncher items={launcherLinks}className="lg:ml-10" />
-        {isAdmin && (
+        {authenticated && (
           <Button variant="outline" size="sm" asChild>
-            <Link href={onAdminPage ? HOME_PATH : ADMIN_PATH}>
-              {onAdminPage ? <House aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
-              {onAdminPage ? "홈" : "관리"}
+            <Link href={inRestaurant ? HOME_PATH : isAdmin ? ADMIN_PATH : WORKSPACE_PATH}>
+              {inRestaurant ? <House aria-hidden="true" /> : <ShieldCheck aria-hidden="true" />}
+              {inRestaurant ? "홈" : isAdmin ? "관리" : "작업실"}
             </Link>
           </Button>
         )}
@@ -90,7 +92,7 @@ export function AppNavigation() {
           )}
         </Button>
       </header>
-      {pathname !== ADMIN_PATH && (
+      {!inRestaurant && (
         <nav
           aria-label="메인 메뉴"
           className="mt-5 grid w-full grid-cols-5 overflow-hidden rounded-md border lg:mx-auto lg:w-[650px]"

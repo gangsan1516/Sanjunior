@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { DoorOpen, Utensils } from "lucide-react";
+import { BriefcaseBusiness, DoorOpen, Utensils } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { adminFetch, MailManager, type InboxPage } from "@/components/mail-manager";
-import { ADMIN_SAJU_PATH } from "@/lib/routes";
+import { ADMIN_SAJU_PATH, WORKSPACE_PATH } from "@/lib/routes";
 
 // 아이소메트릭 식당 장면입니다. 바닥 격자 (0~10, 0~10)를 화면 좌표로 바꿉니다.
 const ORIGIN_X = 400;
@@ -24,7 +25,7 @@ function readSeenAt(): string | null {
   }
 }
 
-type Point = [number, number];
+export type Point = [number, number];
 type RobotRole = "chef" | "fortune" | "server" | "cashier";
 
 function iso(x: number, y: number, lift = 0): Point {
@@ -57,7 +58,7 @@ const ROBOTS: RobotSpec[] = [
   { role: "cashier", title: "메일 담당", working: "메일 정리 중", accent: "#10b981", work_at: iso(8.6, 6.0), gather_at: [368, 476] },
 ];
 
-const SCENE_STYLE = `
+export const SCENE_STYLE = `
 .ar-scene .ar-move { transition: transform 1.6s cubic-bezier(.45,0,.2,1); }
 .ar-scene .ar-bob { animation: ar-bob 1.4s ease-in-out infinite; }
 .ar-scene .ar-stir { transform-box: fill-box; transform-origin: 20% 10%; animation: ar-stir .9s ease-in-out infinite; }
@@ -97,7 +98,7 @@ const SCENE_STYLE = `
 }
 `;
 
-const OUTLINE = "#8a97b4";
+export const OUTLINE = "#8a97b4";
 
 // 바닥 격자 위에 상자(가구)를 그립니다. 보이는 윗면·앞왼쪽 면·앞오른쪽 면만 칠합니다.
 function IsoBox({
@@ -644,10 +645,18 @@ export function AgentRestaurant() {
             {" 메일 담당을 누르면 메일 관리가, 점쟁이를 누르면 사주 관리가 열립니다."}
             {mailError && ` (메일 확인 실패: ${mailError})`}
           </p>
-          <Button type="button" variant="outline" size="sm" onClick={() => setGathered((value) => !value)}>
-            {gathered ? <Utensils aria-hidden="true" /> : <DoorOpen aria-hidden="true" />}
-            {gathered ? "다시 일하러 보내기" : "식당에 들어가기"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => setGathered((value) => !value)}>
+              {gathered ? <Utensils aria-hidden="true" /> : <DoorOpen aria-hidden="true" />}
+              {gathered ? "다시 일하러 보내기" : "식당에 들어가기"}
+            </Button>
+            <Button size="sm" asChild>
+              <Link href={WORKSPACE_PATH}>
+                <BriefcaseBusiness aria-hidden="true" />
+                일하러 가기
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
       {mailOpen && <MailManager initialTo={composeTo} onClose={() => setMailOpen(false)} />}

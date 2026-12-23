@@ -3,6 +3,7 @@ from fastapi.responses import RedirectResponse
 
 from backend.shared.login.model.google_login_model import LoginSession
 from backend.shared.login.service.google_login_service import GoogleLoginService
+from backend.spokes.workspace.team.use_cases.interactors.team_interactor import TeamInteractor
 
 router = APIRouter(prefix="/auth")
 
@@ -18,6 +19,16 @@ def _cookie_options(request: Request, path: str) -> dict:
         "samesite": "lax",
         "secure": request.url.hostname != "localhost",
     }
+
+
+def _landing_path(access_token: str, admin: bool) -> str:
+    """로그인한 뒤 보여 줄 화면입니다. 관리자는 관리자 화면, 팀원은 작업실, 그 외에는 홈입니다."""
+    if admin:
+        return "/admin"
+    try:
+        return "/workspace" if TeamInteractor().get_membership(access_token).is_member else ""
+    except (LookupError, RuntimeError, ConnectionError):
+        return ""  # 팀원인지 확인하지 못해도 로그인은 성공이므로 홈으로 보냅니다.
 
 
 @router.get("/google/login")
@@ -50,9 +61,7 @@ def google_callback(
     else:
         try:
             access_token, expires_in, admin = service.exchange_code(code, google_code_verifier)
-            response = RedirectResponse(
-                f"{frontend_url}/admin" if admin else frontend_url, status_code=302
-            )
+            response = RedirectResponse(f"{frontend_url}{_landing_path(access_token, admin)}", status_code=302)
             response.set_cookie(
                 TOKEN_COOKIE, access_token, max_age=expires_in, **_cookie_options(request, "/auth")
             )
