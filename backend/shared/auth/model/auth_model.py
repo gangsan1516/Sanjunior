@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class AuthModel:
@@ -11,6 +11,17 @@ class LoginRequest(BaseModel):
 
     email: str
     password: str
+
+
+class PasswordChangeRequest(BaseModel):
+
+    current_password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(max_length=200)
+
+
+class PasswordChangeResult(BaseModel):
+
+    changed: bool
 
 
 class AuthUser(BaseModel):

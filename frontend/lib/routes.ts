@@ -1,5 +1,6 @@
 export const HOME_PATH = "/";
 export const LOGIN_PATH = "/login";
+export const PASSWORD_PATH = "/password";
 export const ADMIN_PATH = "/admin";
 export const ADMIN_SAJU_PATH = "/admin/saju";
 export const WORKSPACE_PATH = "/workspace";

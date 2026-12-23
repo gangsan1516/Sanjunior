@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import Link from "next/link";
-import { BriefcaseBusiness, DoorOpen, ShieldCheck, Users } from "lucide-react";
+import { BriefcaseBusiness, DoorOpen, KeyRound, ShieldCheck, Users } from "lucide-react";
 import { OUTLINE, SCENE_STYLE, type Point } from "@/components/agent-restaurant";
 import { adminFetch } from "@/components/mail-manager";
 import { TeamMail } from "@/components/team-mail";
@@ -28,7 +28,7 @@ import {
   type OfficeTheme,
 } from "@/components/team-office";
 import { Button } from "@/components/ui/button";
-import { ADMIN_PATH } from "@/lib/routes";
+import { ADMIN_PATH, PASSWORD_PATH } from "@/lib/routes";
 
 // 그림 크기입니다. 백엔드의 위치 검증 범위(TeamPositionUpdate) 안에 있어야 합니다.
 const WIDTH = 1600;
@@ -547,6 +547,12 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
             >
               {meeting ? <DoorOpen aria-hidden="true" /> : <Users aria-hidden="true" />}
               {meeting ? "회의 끝내기" : "회의 시작"}
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <Link href={PASSWORD_PATH}>
+                <KeyRound aria-hidden="true" />
+                비밀번호 변경
+              </Link>
             </Button>
             {isAdmin && (
               <Button variant="outline" size="sm" asChild>
