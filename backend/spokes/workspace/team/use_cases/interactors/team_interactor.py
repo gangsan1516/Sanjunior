@@ -5,12 +5,19 @@ from backend.shared.login.service.google_login_service import GoogleLoginService
 from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_schema import (
     TeamMeeting,
     TeamMembership,
+    TeamMessage,
+    TeamMessageCreate,
+    TeamMessageList,
     TeamPositionUpdate,
     TeamProfile,
     TeamProfileList,
     TeamProfileUpdate,
 )
+from backend.spokes.workspace.team.adapter.outbound.repository.memory_team_message_repository import (
+    MemoryTeamMessageRepository,
+)
 from backend.spokes.workspace.team.adapter.outbound.repository.supabase_team_repository import SupabaseTeamRepository
+from backend.spokes.workspace.team.use_cases.ports.team_message_port import TeamMessagePort
 from backend.spokes.workspace.team.use_cases.ports.team_repository_port import TeamRepositoryPort
 
 # 작업실 화면은 1분마다 신호를 보냅니다. 이 시간 동안 신호가 없으면 창을 닫은 것으로 봅니다.
@@ -19,8 +26,9 @@ AWAY_AFTER = timedelta(minutes=5)
 
 class TeamInteractor:
 
-    def __init__(self, repository: TeamRepositoryPort | None = None):
+    def __init__(self, repository: TeamRepositoryPort | None = None, messages: TeamMessagePort | None = None):
         self.repository = repository or SupabaseTeamRepository()
+        self.messages = messages or MemoryTeamMessageRepository()
 
     def list_profiles(self, access_token: str | None) -> TeamProfileList:
         """팀원과 관리자에게만 팀원 프로필과 회의 상태를 돌려줍니다."""
@@ -67,6 +75,40 @@ class TeamInteractor:
             raise PermissionError("Supabase가 변경을 승인하지 않았습니다.")
         return TeamMeeting(is_active=rows[0]["is_active"])
 
+    def list_messages(self, access_token: str | None) -> TeamMessageList:
+        """방금 오간 팀 채팅을 오래된 순서로 돌려줍니다. 팀원과 관리자만 볼 수 있습니다."""
+        user, authors = self._chat_members(access_token)
+        return TeamMessageList(items=[self._message(row, user, authors) for row in self.messages.list_messages()])
+
+    def add_message(self, access_token: str | None, request: TeamMessageCreate) -> TeamMessage:
+        """팀 채팅에 메시지를 보냅니다. 저장하지 않습니다. 팀원과 관리자 모두 할 수 있습니다."""
+        user, authors = self._chat_members(access_token)
+        row = self.messages.add_message((user.email or "").strip().lower(), request.message)
+        return self._message(row, user, authors)
+
+    def _chat_members(self, access_token: str | None) -> tuple[LoginUser, dict[str, TeamProfile]]:
+        """로그인한 사람과, 이메일로 찾는 팀원 프로필을 돌려줍니다. 팀원이나 관리자가 아니면 거절합니다."""
+        user = self._require_user(access_token)
+        rows = self.repository.list_profiles(access_token or "")
+        items = [self._profile(row, user) for row in rows]
+        if not user.is_admin and not any(item.is_own for item in items):
+            raise PermissionError("팀원만 채팅할 수 있습니다.")
+        return user, {email: item for row, item in zip(rows, items) for email in self._emails(row)}
+
+    @staticmethod
+    def _message(row: dict, user: LoginUser, authors: dict[str, TeamProfile]) -> TeamMessage:
+        # 이메일은 화면에 보내지 않고 닉네임으로 바꿉니다. 팀원 명단에 없는 작성자는 관리자입니다.
+        email = row["author_email"]
+        author = authors.get(email)
+        return TeamMessage(
+            message_id=row["message_id"],
+            nickname=author.nickname if author else "관리자",
+            color_key=author.color_key if author else None,
+            message=row["message"],
+            created_at=row["created_at"],
+            is_own=author.is_own if author else email == (user.email or "").strip().lower(),
+        )
+
     def update_profile(
         self, access_token: str | None, user_id: str, request: TeamProfileUpdate | TeamPositionUpdate
     ) -> TeamProfile:
@@ -110,12 +152,15 @@ class TeamInteractor:
         return session.user
 
     @staticmethod
-    def _profile(row: dict, user: LoginUser) -> TeamProfile:
+    def _emails(row: dict) -> set[str]:
         # 명단의 이메일과 다른 계정으로 로그인하는 팀원은 login_email에 그 계정이 등록돼 있습니다.
-        emails = {
+        return {
             str(email).strip().lower() for email in ((row.get("users") or {}).get("email"), row["login_email"]) if email
         }
-        is_own = (user.email or "").strip().lower() in emails
+
+    @classmethod
+    def _profile(cls, row: dict, user: LoginUser) -> TeamProfile:
+        is_own = (user.email or "").strip().lower() in cls._emails(row)
         last_seen_at = row["last_seen_at"]
         is_present = bool(
             row["has_joined"]

@@ -51,6 +51,28 @@ class TeamMembership(BaseModel):
     is_member: bool
 
 
+class TeamMessageCreate(BaseModel):
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    message: str = Field(min_length=1, max_length=500)
+
+
+class TeamMessage(BaseModel):
+
+    message_id: int
+    nickname: str
+    color_key: ColorKey | None
+    message: str
+    created_at: str
+    is_own: bool
+
+
+class TeamMessageList(BaseModel):
+
+    items: list[TeamMessage]
+
+
 class TeamMeeting(BaseModel):
 
     is_active: bool

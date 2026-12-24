@@ -7,8 +7,12 @@ from pydantic import ValidationError
 from backend.shared.login.model.google_login_model import LoginSession, LoginUser
 from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_schema import (
     TeamMeeting,
+    TeamMessageCreate,
     TeamPositionUpdate,
     TeamProfileUpdate,
+)
+from backend.spokes.workspace.team.adapter.outbound.repository.memory_team_message_repository import (
+    MemoryTeamMessageRepository,
 )
 from backend.spokes.workspace.team.use_cases.interactors.team_interactor import TeamInteractor
 from backend.spokes.workspace.team.use_cases.ports.team_repository_port import TeamRepositoryPort
@@ -47,6 +51,8 @@ class FakeTeamRepository(TeamRepositoryPort):
 class TestTeamInteractor(unittest.TestCase):
 
     def setUp(self):
+        MemoryTeamMessageRepository._rows.clear()
+        self.addCleanup(MemoryTeamMessageRepository._rows.clear)
         self.interactor = TeamInteractor(FakeTeamRepository())
         self.change = TeamProfileUpdate(nickname=" 새이름 ", color_key="pink", accessory_key="crown", role_key="architect")
 
@@ -62,6 +68,39 @@ class TestTeamInteractor(unittest.TestCase):
         self.assertEqual(self.interactor.update_profile("t", "a", self.change).nickname, "새이름")
         with self.assertRaises(PermissionError):
             self.interactor.update_profile("t", "b", self.change)
+
+    def test_members_and_admin_chat_without_exposing_email(self):
+        for email, is_admin in (("a@example.com", False), ("boss@example.com", True), ("b@example.com", False)):
+            self.login(email, is_admin)
+            self.assertTrue(self.interactor.add_message("t", TeamMessageCreate(message=f" {email[0]} ")).is_own)
+        items = self.interactor.list_messages("t").items
+        self.assertEqual(
+            [(item.nickname, item.message, item.is_own) for item in items],
+            [("a", "a", False), ("관리자", "b", False), ("b", "b", True)],
+        )
+        self.assertNotIn("@", str([item.model_dump() for item in items]))
+
+    def test_messages_reach_other_requests_and_then_disappear(self):
+        self.login("a@example.com")
+        first, second = (self.interactor.add_message("t", TeamMessageCreate(message=text)) for text in ("하나", "둘"))
+        self.assertLess(first.message_id, second.message_id)
+        self.login("b@example.com")
+        other = TeamInteractor(FakeTeamRepository())
+        self.assertEqual([item.message for item in other.list_messages("t").items], ["하나", "둘"])
+        old = datetime.now(timezone.utc) - timedelta(minutes=11)
+        MemoryTeamMessageRepository._rows[0]["created_at"] = old.isoformat()
+        self.assertEqual([item.message for item in other.list_messages("t").items], ["둘"])
+
+    def test_outsider_cannot_chat(self):
+        self.login("other@example.com")
+        with self.assertRaises(PermissionError):
+            self.interactor.list_messages("t")
+        with self.assertRaises(PermissionError):
+            self.interactor.add_message("t", TeamMessageCreate(message="안녕"))
+        self.assertEqual(self.interactor.messages.list_messages(), [])
+        for message in ("   ", "가" * 501):
+            with self.assertRaises(ValidationError):
+                TeamMessageCreate(message=message)
 
     def test_admin_edits_everyone(self):
         self.login("boss@example.com", is_admin=True)

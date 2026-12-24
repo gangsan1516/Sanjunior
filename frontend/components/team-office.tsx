@@ -113,6 +113,45 @@ function Secretary({ x, y, color, accent, onOpen }: { x: number; y: number; colo
   );
 }
 
+/** 회의실 벽에 걸린 화이트보드입니다. (x, y)는 왼쪽 위 모서리이고, 누르면 팀 채팅이 열립니다. */
+export function Whiteboard({ x, y, meeting, onOpen }: { x: number; y: number; meeting: boolean; onOpen: () => void }) {
+  return (
+    <g
+      transform={`translate(${x} ${y})`}
+      role="button"
+      tabIndex={0}
+      aria-label="회의실 화이트보드. 누르면 팀 채팅 열기"
+      className="group cursor-pointer outline-none"
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onOpen();
+      }}
+    >
+      <rect x={3} y={5} width={100} height={66} rx={5} fill="#000" opacity={0.18} />
+      <rect
+        width={100}
+        height={66}
+        rx={5}
+        fill="#fff"
+        stroke="#94a3b8"
+        strokeWidth={4}
+        className="group-hover:fill-amber-50 group-focus-visible:fill-blue-200"
+      />
+      <text x={50} y={26} textAnchor="middle" fontSize={18} fontWeight={800} fill={meeting ? "#dc2626" : "#1e3a5f"}>
+        {meeting ? "회의 중" : "오늘의 회의"}
+      </text>
+      <path d="M14 33 H86" stroke="#f59e0b" strokeWidth={2.5} strokeLinecap="round" />
+      <path d="M16 42 H34 V54 H25 L20 59 V54 H16 Z" fill="#dbeafe" stroke="#2563eb" strokeWidth={1.5} strokeLinejoin="round" />
+      <text x={62} y={54} textAnchor="middle" fontSize={15} fontWeight={700} fill="#2563eb">팀 채팅</text>
+      <rect x={30} y={64} width={40} height={6} rx={2} fill="#cbd5e1" stroke="#94a3b8" />
+      <path d="M36 65 H46" stroke="#dc2626" strokeWidth={3} strokeLinecap="round" />
+      <path d="M52 65 H62" stroke="#2563eb" strokeWidth={3} strokeLinecap="round" />
+    </g>
+  );
+}
+
 export function Sofa({ x, y, color, shade }: { x: number; y: number; color: string; shade: string }) {
   return (
     <g transform={`translate(${x} ${y})`} stroke={shade} strokeWidth={2}>
@@ -183,25 +222,17 @@ export function Door({ at: [x, y], vertical, open }: { at: Point; vertical: bool
   );
 }
 
-const TREES: Point[] = [[70, 1130], [180, 1080], [690, 1090], [910, 1090], [1420, 1080], [1530, 1130]];
-
-/** 건물 밖입니다. 출근하기 전의 로봇들이 정문 앞 잔디밭에 서 있습니다. top은 건물 아래쪽 끝입니다. */
+/** 건물 밖입니다. 출근하기 전의 로봇들이 주차장 옆에 서 있습니다. top은 건물 아래쪽 끝입니다. */
 export function Outside({ width, top, height, gateOpen }: { width: number; top: number; height: number; gateOpen: boolean }) {
   return (
     <g>
       <rect y={top} width={width} height={height} fill="#bfe3a0" />
       <rect y={top} width={width} height={14} fill="#000" opacity={0.12} />
       <rect x={715} y={top} width={170} height={height} fill="#e7e0d3" />
-      <rect y={top + height - 78} width={width} height={56} fill="#e7e0d3" />
-      <path d={`M715 ${top + 45} H885 M715 ${top + 100} H885 M0 ${top + height - 50} H${width}`} stroke="#cfc5b3" strokeWidth={3} />
-      {TREES.map(([x, y]) => (
-        <g key={x} transform={`translate(${x} ${y})`}>
-          <ellipse cy={3} rx={26} ry={7} fill="#000" opacity={0.12} />
-          <rect x={-6} y={-34} width={12} height={36} fill="#94694a" />
-          <circle cy={-58} r={31} fill="#6dbb6a" stroke="#3f8f4a" strokeWidth={2} />
-          <circle cx={-9} cy={-66} r={10} fill="#93d68c" />
-        </g>
-      ))}
+      <rect y={top + 202} width={width} height={38} fill="#e7e0d3" />
+      <path d={`M715 ${top + 45} H885 M715 ${top + 100} H885 M715 ${top + 155} H885 M0 ${top + 240} H${width}`} stroke="#cfc5b3" strokeWidth={3} />
+      <rect y={top + 242} width={width} height={62} fill="#64748b" />
+      <path d={`M0 ${top + 273} H${width}`} stroke="#fde68a" strokeWidth={4} strokeDasharray="34 24" />
       {[-1, 1].map((side) => (
         <rect
           key={side}

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Cctv, List, X } from "lucide-react";
+import { CorridorLink } from "@/components/corridor-link";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -30,6 +31,9 @@ export function CctvReport({ groups }: { groups: CctvSectionGroup[] }) {
       }}
       className="mx-auto mt-6 flex w-full max-w-[1180px] flex-col gap-3"
     >
+      <div>
+        <CorridorLink />
+      </div>
       <div className="relative flex h-48 items-center justify-between overflow-hidden rounded-2xl bg-linear-to-br from-[#06120c] via-[#0e2a1e] to-[#1d5a42] px-8 sm:h-64">
         <div>
           <p className="text-sm text-primary">Seoul CCTV</p>

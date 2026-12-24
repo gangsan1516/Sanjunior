@@ -5,6 +5,8 @@ import Link from "next/link";
 import { BriefcaseBusiness, DoorOpen, KeyRound, ShieldCheck, Users } from "lucide-react";
 import { OUTLINE, SCENE_STYLE, type Point } from "@/components/agent-restaurant";
 import { adminFetch } from "@/components/mail-manager";
+import { CAR_STYLE, PARKING_SPOTS, ParkingLot, TeamCar } from "@/components/team-car";
+import { TeamChat } from "@/components/team-chat";
 import { TeamMail } from "@/components/team-mail";
 import {
   ROBOT_COLORS,
@@ -25,6 +27,7 @@ import {
   PottedPlant,
   Room,
   Sofa,
+  Whiteboard,
   type OfficeTheme,
 } from "@/components/team-office";
 import { Button } from "@/components/ui/button";
@@ -34,8 +37,10 @@ import { ADMIN_PATH, PASSWORD_PATH } from "@/lib/routes";
 const WIDTH = 1600;
 const HEIGHT = 960;
 // 건물 아래쪽의 바깥 공간입니다. 출근하기 전의 로봇들이 자리(seat_id) 순서로 서 있습니다.
-const OUTSIDE_HEIGHT = 240;
-const OUTSIDE_SPOTS: Point[] = [[330, 1125], [550, 1125], [1050, 1125], [1270, 1125]];
+const OUTSIDE_HEIGHT = 320;
+const OUTSIDE_SPOTS: Point[] = [[290, 1135], [620, 1135], [980, 1135], [1310, 1135]];
+// 주차장과 찻길 사이의 인도입니다. 로봇들이 주차한 차를 피해 이 길로 걷습니다.
+const SIDEWALK_Y = 1184;
 const REFRESH_MS = 5000;
 const PRESENCE_MS = 60_000;
 const DRAG_THRESHOLD = 6;
@@ -47,6 +52,8 @@ const WALK_MS_PER_PIXEL = 4.5;
 const MEETING = { x: 580, y: 350, width: 440, height: 380 };
 const TABLE = { x: 800, y: 570, rx: 125, ry: 74 };
 const MEETING_DOOR_Y = 540;
+// 회의 중에도 앉은 로봇과 이름표에 가리지 않는 오른쪽 위 벽입니다.
+const WHITEBOARD: Point = [904, 372];
 
 type OfficeSpec = { at: Point; mirrored: boolean; seat: Point; secretary: ColorKey; theme: OfficeTheme };
 
@@ -88,6 +95,10 @@ function positionOf(profile: TeamProfile): Point {
 
 function contains([x, y]: Point, area: { x: number; y: number; width: number; height: number }): boolean {
   return x >= area.x && x <= area.x + area.width && y >= area.y && y <= area.y + area.height;
+}
+
+function withoutSeat<T>(current: Record<number, T>, seatId: number): Record<number, T> {
+  return Object.fromEntries(Object.entries(current).filter(([key]) => Number(key) !== seatId));
 }
 
 /** 두 지점을 잇는 길이 회의 테이블을 지나는지 확인합니다. */
@@ -294,6 +305,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
   // 구글 메일 연결을 마치고 돌아오면 주소에 ?mail=결과가 있어 메일 창을 바로 엽니다.
   const [mailResult] = useState(() => new URLSearchParams(window.location.search).get("mail"));
   const [mailOpen, setMailOpen] = useState(mailResult !== null);
+  const [chatOpen, setChatOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const robotsRef = useRef(new Map<string, SVGGElement>());
   const meetingRef = useRef(false);
@@ -304,6 +316,8 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
   const seenRef = useRef(new Map<string, TeamProfile>());
   const commuteTimersRef = useRef(new Map<string, number>());
   const [commutes, setCommutes] = useState<Record<string, Point[]>>({});
+  // 막 로그인해 차를 타고 오거나(driving) 차에서 내려 걷는(walking) 로봇입니다. 키는 seat_id입니다.
+  const [arrivals, setArrivals] = useState<Record<number, "driving" | "walking">>({});
 
   useEffect(() => {
     if (mailResult !== null) window.history.replaceState(null, "", window.location.pathname);
@@ -325,16 +339,33 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
     seenRef.current.set(next.user_id, next);
     if (!previous || !seen || seen.is_checked_in === next.is_checked_in) return;
     const inside = meetingRef.current ? officeOf(next).seat : positionOf(next.is_checked_in ? next : previous);
-    const path = [...pathToGate(inside), outsideSpot(next)];
+    const gatePath = pathToGate(inside);
+    const spot = outsideSpot(next);
+    const path: Point[] = [...gatePath, [gatePath[gatePath.length - 1][0], SIDEWALK_Y], [spot[0], SIDEWALK_Y], spot];
     if (next.is_checked_in) path.reverse();
     const duration = walkAlong(robotsRef.current.get(next.user_id), path);
     setCommutes((current) => ({ ...current, [next.user_id]: path }));
+    setArrivals((current) => withoutSeat(current, next.seat_id));
     window.clearTimeout(commuteTimersRef.current.get(next.user_id));
     commuteTimersRef.current.set(
       next.user_id,
       window.setTimeout(() => {
         setCommutes((current) => Object.fromEntries(Object.entries(current).filter(([userId]) => userId !== next.user_id)));
       }, duration),
+    );
+  }, []);
+
+  // 주차를 마치면 로봇이 차에서 내려 차 옆으로 걸어갑니다.
+  const getOut = useCallback((seatId: number) => {
+    const profile = [...seenRef.current.values()].find((item) => item.seat_id === seatId);
+    if (!profile) return;
+    setArrivals((current) => ({ ...current, [seatId]: "walking" }));
+    const spot = outsideSpot(profile);
+    const duration = walkAlong(robotsRef.current.get(profile.user_id), [[PARKING_SPOTS[(seatId - 1) % PARKING_SPOTS.length][0], spot[1]], spot]);
+    window.clearTimeout(commuteTimersRef.current.get(profile.user_id));
+    commuteTimersRef.current.set(
+      profile.user_id,
+      window.setTimeout(() => setArrivals((current) => withoutSeat(current, seatId)), duration),
     );
   }, []);
 
@@ -348,6 +379,14 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
         .then((response) => {
           if (!active || changes !== changesRef.current) return;
           setProfiles(response.items);
+          // 새로 로그인한 팀원은 차를 타고 옵니다. 화면을 처음 열었을 때는 나만 타고 오고, 먼저 온 팀원의 차는 주차돼 있습니다.
+          const seen = seenRef.current;
+          const arrived = response.items.filter(
+            (item) => item.has_joined && !item.is_checked_in && (seen.size === 0 ? item.is_own : !seen.get(item.user_id)?.has_joined),
+          );
+          if (arrived.length > 0) {
+            setArrivals((current) => ({ ...current, ...Object.fromEntries(arrived.map((item) => [item.seat_id, "driving" as const])) }));
+          }
           changeMeeting(response.items, response.meeting_active);
           response.items.forEach((item) => commute(seenRef.current.get(item.user_id), item));
           setError(null);
@@ -539,7 +578,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 ? "회의 중입니다. 회의를 끝내면 원래 있던 자리로 돌아갑니다."
                 : mine && !mine.is_checked_in
                   ? "아직 출근 전입니다. 건물 밖에 있는 내 로봇을 누르거나 출근 준비하기를 눌러 주세요."
-                  : `${isAdmin ? "로봇을" : "내 로봇을"} 끌어서 옮기고, 누르면 닉네임과 모양을 바꿀 수 있습니다. 책상에 놓으면 앉아서 일하고, 탕비실 침대에 놓으면 누워서 쉽니다. 내 비서를 누르면 내 메일을 보고 쓸 수 있습니다.`}
+                  : `${isAdmin ? "로봇을" : "내 로봇을"} 끌어서 옮기고, 누르면 닉네임과 모양을 바꿀 수 있습니다. 책상에 놓으면 앉아서 일하고, 탕비실 침대에 놓으면 누워서 쉽니다. 내 비서를 누르면 내 메일을 보고 쓸 수 있고, 회의실 화이트보드를 누르면 팀 채팅이 열립니다.`}
           </p>
           <div className="flex flex-wrap gap-2">
             {mine && !mine.is_checked_in && (
@@ -580,11 +619,11 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
             ref={svgRef}
             viewBox={`0 0 ${WIDTH} ${HEIGHT + OUTSIDE_HEIGHT}`}
             role="group"
-            aria-label="네 모서리에 팀원 사무실이 있고, 가운데에 회의실, 위쪽에 침대 4개가 있는 탕비실, 아래쪽에 공용 로비가 있습니다. 건물 밖에는 출근하기 전의 팀원이 있습니다."
+            aria-label="네 모서리에 팀원 사무실이 있고, 가운데에 회의실, 위쪽에 침대 4개가 있는 탕비실, 아래쪽에 공용 로비가 있습니다. 건물 밖에는 주차장과 출근하기 전의 팀원이 있습니다."
             className="ar-scene block h-auto w-full min-w-[900px] select-none"
             data-gathered={false}
           >
-            <style>{SCENE_STYLE + WORKSPACE_STYLE}</style>
+            <style>{SCENE_STYLE + WORKSPACE_STYLE + CAR_STYLE}</style>
             <defs>
               <pattern id="tw-wood" width={200} height={56} patternUnits="userSpaceOnUse">
                 <rect width={200} height={56} fill="#f0c98f" />
@@ -593,6 +632,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
             </defs>
             <Lobby />
             <Outside width={WIDTH} top={HEIGHT} height={OUTSIDE_HEIGHT} gateOpen={Object.keys(commutes).length > 0} />
+            <ParkingLot names={OFFICES.map((_, index) => profiles.find((profile) => profile.seat_id === index + 1)?.nickname ?? "빈 자리")} />
             {OFFICES.map(({ at, mirrored, secretary, theme }, index) => {
               const door: Point = [mirrored ? at[0] : at[0] + OFFICE_WIDTH, at[1] + OFFICE_DOOR_Y];
               return (
@@ -613,11 +653,13 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
             <MeetingRoom
               open={walking || passes([MEETING.x, MEETING_DOOR_Y]) || passes([MEETING.x + MEETING.width, MEETING_DOOR_Y])}
             />
+            <Whiteboard x={WHITEBOARD[0]} y={WHITEBOARD[1]} meeting={meeting} onOpen={() => setChatOpen(true)} />
 
             {/* 로그인한 팀원만 캐릭터가 있습니다. */}
             {profiles.filter((profile) => profile.has_joined).map((profile) => {
               const outside = !profile.is_checked_in;
-              const moving = Boolean(commutes[profile.user_id]) || (walking && !outside);
+              const arrival = arrivals[profile.seat_id];
+              const moving = arrival === "walking" || Boolean(commutes[profile.user_id]) || (walking && !outside);
               const position = outside ? outsideSpot(profile) : meeting ? officeOf(profile).seat : positionOf(profile);
               const seated = meeting && !moving && !outside;
               const dragging = draggingId === profile.user_id;
@@ -649,6 +691,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
                   style={{
                     transform: `translate(${position[0]}px, ${position[1]}px)`,
                     transition: dragging ? "none" : "transform .4s ease-out",
+                    visibility: arrival === "driving" ? "hidden" : undefined,
                   }}
                   onPointerDown={editable ? (event) => startDrag(event, profile) : undefined}
                   onPointerMove={editable ? (event) => drag(event, profile) : undefined}
@@ -699,10 +742,20 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 </g>
               );
             })}
+            {profiles.filter((profile) => profile.has_joined).map((profile) => (
+              <TeamCar
+                key={profile.user_id}
+                seatId={profile.seat_id}
+                color={profile.color_key}
+                driving={arrivals[profile.seat_id] === "driving"}
+                onParked={getOut}
+              />
+            ))}
           </svg>
         </div>
       </div>
       {mailOpen && mine && <TeamMail nickname={mine.nickname} result={mailResult} onClose={() => setMailOpen(false)} />}
+      {chatOpen && <TeamChat onClose={() => setChatOpen(false)} />}
       {editing && (
         <TeamProfileEditor
           key={editing.user_id}

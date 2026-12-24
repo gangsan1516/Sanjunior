@@ -5,6 +5,9 @@ from fastapi import APIRouter, Cookie, Header, HTTPException
 from backend.spokes.workspace.team.adapter.inbound.api.v1.schema.team_schema import (
     TeamMeeting,
     TeamMembership,
+    TeamMessage,
+    TeamMessageCreate,
+    TeamMessageList,
     TeamPositionUpdate,
     TeamProfile,
     TeamProfileList,
@@ -119,5 +122,30 @@ def update_meeting(
     """회의를 시작하거나 끝냅니다."""
     try:
         return TeamInteractor().update_meeting(_token(authorization, access_token), request)
+    except (PermissionError, LookupError, RuntimeError, ConnectionError) as error:
+        _raise_http(error)
+
+
+@router.get("/messages", response_model=TeamMessageList)
+def list_messages(
+    authorization: str | None = Header(default=None),
+    access_token: str | None = Cookie(default=None),
+):
+    """방금 오간 팀 채팅을 돌려줍니다."""
+    try:
+        return TeamInteractor().list_messages(_token(authorization, access_token))
+    except (PermissionError, LookupError, RuntimeError, ConnectionError) as error:
+        _raise_http(error)
+
+
+@router.post("/messages", response_model=TeamMessage)
+def add_message(
+    request: TeamMessageCreate,
+    authorization: str | None = Header(default=None),
+    access_token: str | None = Cookie(default=None),
+):
+    """팀 채팅에 메시지를 보냅니다."""
+    try:
+        return TeamInteractor().add_message(_token(authorization, access_token), request)
     except (PermissionError, LookupError, RuntimeError, ConnectionError) as error:
         _raise_http(error)

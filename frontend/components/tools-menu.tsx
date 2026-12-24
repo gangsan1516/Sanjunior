@@ -10,7 +10,6 @@ import {
   Code2,
   Container,
   Database,
-  Globe,
   Hexagon,
   Languages,
   FlaskConical,
@@ -95,11 +94,6 @@ const devTools: ToolLink[] = [
         N
       </span>
     ),
-  },
-  {
-    name: "sanjunior.com",
-    href: "https://sanjunior.com/",
-    icon: <Globe aria-hidden="true" className="size-5 text-indigo-600" />,
   },
 ];
 

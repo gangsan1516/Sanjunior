@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CCTV_PATH, SAJU_PATH, TITANIC_PATH } from "@/lib/routes";
+import { useUiStore } from "@/stores/ui-store";
 
 type Room = {
   number: string;
@@ -67,7 +68,7 @@ const ROOMS: Room[] = [
 ];
 
 // index.css의 dining-door 애니메이션 길이와 맞춥니다.
-const DOOR_MS = 3000;
+const DOOR_MS = 2000;
 const DOOR_COVERED_MS = 400;
 
 function Divider() {
@@ -241,8 +242,10 @@ function Corridor({ onExit }: { onExit: () => void }) {
 }
 
 export function DiningHome() {
-  const [inside, setInside] = useState(false);
+  const [inside, setInside] = useState(() => useUiStore.getState().returnToCorridor);
   const [opening, setOpening] = useState(false);
+
+  useEffect(() => useUiStore.getState().setReturnToCorridor(false), []);
 
   // 문이 화면을 가린 사이에 입구를 복도로 바꿉니다.
   useEffect(() => {

@@ -186,7 +186,7 @@
 /* 홈에서 입장할 때 닫혀 있던 양쪽 문이 열리는 효과입니다. 길이는 dining-home.tsx의 DOOR_MS와 같습니다. */
 .dining-doors {
     perspective: 1500px;
-    animation: dining-door-fade 3s ease both;
+    animation: dining-door-fade 2s ease both;
 }
 .dining-bloom {
     background: radial-gradient(circle at 50% 56%, #fff3d0 0%, #f3cd85 30%, #b07f3e 58%, #241708 100%);
