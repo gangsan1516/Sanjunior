@@ -1,11 +1,14 @@
+import re
 from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
 from backend.shared.login.service.google_login_service import GoogleLoginService
 from backend.spokes.admin.dev_report.adapter.inbound.api.v1.schema.dev_report_schema import (
     DevReport,
+    DevReportLine,
     DevReportList,
     DevReportScheduleResult,
+    DevReportSection,
     DevReportSettings,
 )
 from backend.spokes.admin.dev_report.adapter.outbound.repository.github_code_host_repository import (
@@ -26,6 +29,13 @@ SENDER = "Sanjunior <noreply@sanjunior.com>"
 SUBJECT_PREFIX = "[개발 보고]"
 UNCONFIRMED = "확인 안 됨"
 MAX_LINES = 5
+# 보고 본문의 제목과, 항목이 없을 때 적는 안내 문장입니다.
+SECTIONS = {
+    "working": ("되는 것", "없음"),
+    "broken": ("안 되는 것", "확인된 문제 없음"),
+    "next_step": ("다음 할 일", "GitHub에 등록된 할 일 없음"),
+    "evidence": ("근거", UNCONFIRMED),
+}
 
 
 class DevReportInteractor:
@@ -151,13 +161,30 @@ class DevReportInteractor:
 
         evidence = [f"{item['sha'][:7]} {item['html_url']}" for item in (commits or [])[:20]]
         evidence += [item["html_url"] for item in (opened + [item for item in closed if item not in opened])[:20]]
-        sections = (
-            ("되는 것", working or ["없음"]),
-            ("안 되는 것", broken or ["확인된 문제 없음"]),
-            ("다음 할 일", next_steps or ["GitHub에 등록된 할 일 없음"]),
-            ("근거", evidence or [UNCONFIRMED]),
+        lines_by_key = {"working": working, "broken": broken, "next_step": next_steps, "evidence": evidence}
+        return "\n\n".join(
+            f"{title}\n" + "\n".join(f"- {line}" for line in lines_by_key[key] or [empty])
+            for key, (title, empty) in SECTIONS.items()
         )
-        return "\n\n".join(f"{title}\n" + "\n".join(f"- {line}" for line in lines) for title, lines in sections)
+
+    @staticmethod
+    def _sections(message: str) -> list[DevReportSection]:
+        """저장된 보고 본문을 항목별로 나눕니다. '변경 없음'처럼 제목이 없는 본문이면 빈 목록입니다."""
+        keys = {title: key for key, (title, _) in SECTIONS.items()}
+        sections: list[DevReportSection] = []
+        for line in message.splitlines():
+            if line in keys:
+                sections.append(DevReportSection(section_key=keys[line], title=line, count=0, lines=[]))
+            elif line.startswith("- ") and sections:
+                section, text = sections[-1], line[2:]
+                url = re.search(r"https://github\.com/\S+$", text)
+                section.lines.append(
+                    DevReportLine(text=text[: url.start()].strip() if url else text, url=url.group() if url else None)
+                )
+                rest = re.fullmatch(r"그 외 (\d+)건", text)
+                if text != SECTIONS[section.section_key][1]:
+                    section.count += int(rest.group(1)) if rest else 1
+        return sections
 
     @staticmethod
     def _read(request: Callable[[], list[dict]]) -> tuple[list[dict] | None, str | None]:
@@ -202,8 +229,8 @@ class DevReportInteractor:
         row = rows[0]
         return DevReportSettings(repository=row["repository"], to_email=row["to_email"], is_enabled=row["is_enabled"])
 
-    @staticmethod
-    def _report(row: dict) -> DevReport:
+    @classmethod
+    def _report(cls, row: dict) -> DevReport:
         return DevReport(
             report_id=row["report_id"],
             report_date=row["report_date"],
@@ -212,6 +239,7 @@ class DevReportInteractor:
             repository=row["repository"],
             to_email=row["to_email"],
             message=row["message"],
+            sections=cls._sections(row["message"]),
             error_message=row["error_message"],
             created_at=row["created_at"],
         )

@@ -9,6 +9,20 @@ class DevReportSettings(BaseModel):
     is_enabled: bool
 
 
+class DevReportLine(BaseModel):
+    text: str
+    url: str | None
+
+
+class DevReportSection(BaseModel):
+    """count는 실제 항목 수입니다. '없음' 같은 안내 문장은 세지 않습니다."""
+
+    section_key: Literal["working", "broken", "next_step", "evidence"]
+    title: str
+    count: int
+    lines: list[DevReportLine]
+
+
 class DevReport(BaseModel):
     report_id: int
     report_date: str
@@ -17,6 +31,7 @@ class DevReport(BaseModel):
     repository: str
     to_email: str
     message: str
+    sections: list[DevReportSection]
     error_message: str | None
     created_at: str
 

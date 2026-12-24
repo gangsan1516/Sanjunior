@@ -13,7 +13,6 @@ import {
   ROLES,
   TeamProfileEditor,
   TeamRobot,
-  type ColorKey,
   type TeamProfile,
   type TeamProfileList,
 } from "@/components/team-member";
@@ -55,14 +54,14 @@ const MEETING_DOOR_Y = 540;
 // 회의 중에도 앉은 로봇과 이름표에 가리지 않는 오른쪽 위 벽입니다.
 const WHITEBOARD: Point = [904, 372];
 
-type OfficeSpec = { at: Point; mirrored: boolean; seat: Point; secretary: ColorKey; theme: OfficeTheme };
+type OfficeSpec = { at: Point; mirrored: boolean; seat: Point; theme: OfficeTheme };
 
 // 네 모서리의 사무실입니다. 배열 순서가 팀원의 seat_id(1~4)이고, seat는 회의 때 앉는 자리입니다.
 const OFFICES: OfficeSpec[] = [
-  { at: [30, 30], mirrored: false, seat: [735, 488], secretary: "yellow", theme: { floor: "#cfe3b4", line: "#b9d398", wall: "#eef6df", accent: "#4d7c0f" } },
-  { at: [1100, 30], mirrored: true, seat: [865, 488], secretary: "pink", theme: { floor: "#bfe0f2", line: "#a3cfe8", wall: "#e8f5fc", accent: "#0369a1" } },
-  { at: [30, 400], mirrored: false, seat: [638, 600], secretary: "green", theme: { floor: "#fad5a0", line: "#f2c180", wall: "#fdf1de", accent: "#c2410c" } },
-  { at: [1100, 400], mirrored: true, seat: [962, 600], secretary: "blue", theme: { floor: "#dccbf3", line: "#c8b0ea", wall: "#f4edfc", accent: "#7e22ce" } },
+  { at: [30, 30], mirrored: false, seat: [735, 488], theme: { floor: "#cfe3b4", line: "#b9d398", wall: "#eef6df", accent: "#4d7c0f" } },
+  { at: [1100, 30], mirrored: true, seat: [865, 488], theme: { floor: "#bfe0f2", line: "#a3cfe8", wall: "#e8f5fc", accent: "#0369a1" } },
+  { at: [30, 400], mirrored: false, seat: [638, 600], theme: { floor: "#fad5a0", line: "#f2c180", wall: "#fdf1de", accent: "#c2410c" } },
+  { at: [1100, 400], mirrored: true, seat: [962, 600], theme: { floor: "#dccbf3", line: "#c8b0ea", wall: "#f4edfc", accent: "#7e22ce" } },
 ];
 const OFFICE_DOOR_Y = 240;
 
@@ -73,7 +72,7 @@ const PANTRY_DOOR_X = 975;
 const BED_XS = [614, 704, 794, 884];
 // 침대에 누운 로봇과 책상에 앉은 로봇의 위치입니다.
 const BED_SPOTS: Point[] = BED_XS.map((x) => [x, 218]);
-const DESK_SPOTS: Point[] = OFFICES.map(({ at, mirrored }) => deskSeat(at, mirrored));
+const DESK_SPOTS: Point[] = OFFICES.map(({ at }) => deskSeat(at));
 const REST_AND_WORK_SPOTS: Point[] = [...BED_SPOTS, ...DESK_SPOTS];
 
 function distance(a: Point, b: Point): number {
@@ -578,7 +577,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
                 ? "회의 중입니다. 회의를 끝내면 원래 있던 자리로 돌아갑니다."
                 : mine && !mine.is_checked_in
                   ? "아직 출근 전입니다. 건물 밖에 있는 내 로봇을 누르거나 출근 준비하기를 눌러 주세요."
-                  : `${isAdmin ? "로봇을" : "내 로봇을"} 끌어서 옮기고, 누르면 닉네임과 모양을 바꿀 수 있습니다. 책상에 놓으면 앉아서 일하고, 탕비실 침대에 놓으면 누워서 쉽니다. 내 비서를 누르면 내 메일을 보고 쓸 수 있고, 회의실 화이트보드를 누르면 팀 채팅이 열립니다.`}
+                  : `${isAdmin ? "로봇을" : "내 로봇을"} 끌어서 옮기고, 누르면 닉네임과 모양을 바꿀 수 있습니다. 책상에 놓으면 앉아서 일하고, 탕비실 침대에 놓으면 누워서 쉽니다. 내 사무실 모니터를 누르면 자비스가 나와 내 메일을 보고해 주고, 회의실 화이트보드를 누르면 팀 채팅이 열립니다.`}
           </p>
           <div className="flex flex-wrap gap-2">
             {mine && !mine.is_checked_in && (
@@ -633,7 +632,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
             <Lobby />
             <Outside width={WIDTH} top={HEIGHT} height={OUTSIDE_HEIGHT} gateOpen={Object.keys(commutes).length > 0} />
             <ParkingLot names={OFFICES.map((_, index) => profiles.find((profile) => profile.seat_id === index + 1)?.nickname ?? "빈 자리")} />
-            {OFFICES.map(({ at, mirrored, secretary, theme }, index) => {
+            {OFFICES.map(({ at, mirrored, theme }, index) => {
               const door: Point = [mirrored ? at[0] : at[0] + OFFICE_WIDTH, at[1] + OFFICE_DOOR_Y];
               return (
                 <g key={at.join()}>
@@ -642,8 +641,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
                     name={companyName(index + 1)}
                     theme={theme}
                     mirrored={mirrored}
-                    secretaryColor={secretary}
-                    onOpenMail={mine?.seat_id === index + 1 ? () => setMailOpen(true) : undefined}
+                    onOpenJarvis={mine?.seat_id === index + 1 ? () => setMailOpen(true) : undefined}
                   />
                   <Door at={door} vertical open={walking || passes(door)} />
                 </g>
@@ -754,7 +752,7 @@ export function TeamWorkspace({ isAdmin }: { isAdmin: boolean }) {
           </svg>
         </div>
       </div>
-      {mailOpen && mine && <TeamMail nickname={mine.nickname} result={mailResult} onClose={() => setMailOpen(false)} />}
+      {mailOpen && mine && <TeamMail nickname={mine.nickname} isAdmin={isAdmin} result={mailResult} onClose={() => setMailOpen(false)} />}
       {chatOpen && <TeamChat onClose={() => setChatOpen(false)} />}
       {editing && (
         <TeamProfileEditor

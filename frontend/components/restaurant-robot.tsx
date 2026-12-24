@@ -187,10 +187,15 @@ const HAND_MOTION: Partial<Record<RobotLook, string>> = {
   pianist: "ar-type",
 };
 
+function textWidth(text = ""): number {
+  return [...text].reduce((sum, letter) => sum + (/[\x20-\x7e]/.test(letter) ? 7 : 13), 20);
+}
+
 export function RestaurantRobot({
   look,
   accent,
   label,
+  role,
   body = "#fff",
   smiling = false,
   badge = 0,
@@ -200,6 +205,7 @@ export function RestaurantRobot({
   look: RobotLook;
   accent: string;
   label?: string;
+  role?: string;
   body?: string;
   smiling?: boolean;
   badge?: number;
@@ -212,7 +218,9 @@ export function RestaurantRobot({
       onSelect();
     }
   }
-  const labelWidth = label ? [...label].reduce((sum, letter) => sum + (/[\x20-\x7e]/.test(letter) ? 7 : 13), 20) : 0;
+  const labelWidth = Math.max(textWidth(label), textWidth(role));
+  // 역할이 있으면 이름표를 위로 늘려 두 줄로 적습니다.
+  const roleHeight = role ? 16 : 0;
   const badgeText = badge > 99 ? "99+" : String(badge);
   return (
     <g
@@ -254,10 +262,15 @@ export function RestaurantRobot({
       {label && (
         <g transform="translate(0 -122)">
           {/* 누를 수 있는 직원은 이름표를 색으로 채웁니다. */}
-          <rect className="ar-label" x={-labelWidth / 2} y={-12} width={labelWidth} height={23} rx={11.5} fill={onSelect ? accent : "#fff"} stroke={accent} strokeWidth={1.5} />
-          <text y={4} textAnchor="middle" fontSize={13} fontWeight={700} fill={onSelect ? "#fff" : "#334155"}>
+          <rect className="ar-label" x={-labelWidth / 2} y={-12 - roleHeight} width={labelWidth} height={23 + roleHeight} rx={11.5} fill={onSelect ? accent : "#fff"} stroke={accent} strokeWidth={1.5} />
+          <text y={4 - roleHeight} textAnchor="middle" fontSize={13} fontWeight={700} fill={onSelect ? "#fff" : "#334155"}>
             {label}
           </text>
+          {role && (
+            <text y={4} textAnchor="middle" fontSize={12} fontWeight={800} fill={onSelect ? "#fff" : accent}>
+              {role}
+            </text>
+          )}
         </g>
       )}
       {badge > 0 && (

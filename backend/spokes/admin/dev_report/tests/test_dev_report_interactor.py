@@ -128,6 +128,22 @@ class TestDevReportInteractor(unittest.TestCase):
         self.assertIn("커밋 확인 안 됨", message)
         self.assertIn("PR·문제 확인 안 됨", message)
 
+    def test_saved_report_is_split_into_counted_sections(self):
+        message = (
+            "되는 것\n- 반영됨: 가\n- 그 외 3건\n\n안 되는 것\n- 확인된 문제 없음\n\n다음 할 일\n- PR 검토: #1 나\n\n"
+            "근거\n- abc1234 https://github.com/a/b/commit/abc1234\n- https://github.com/a/b/pull/1"
+        )
+        sections = DevReportInteractor._sections(message)
+        self.assertEqual(
+            [(item.section_key, item.count) for item in sections],
+            [("working", 4), ("broken", 0), ("next_step", 1), ("evidence", 2)],
+        )
+        self.assertEqual(
+            [(line.text, line.url) for line in sections[3].lines],
+            [("abc1234", "https://github.com/a/b/commit/abc1234"), ("", "https://github.com/a/b/pull/1")],
+        )
+        self.assertEqual(DevReportInteractor._sections("변경 없음"), [])
+
     def test_period_ends_at_seven(self):
         self.assertEqual(self.interactor._period_end(datetime(2026, 12, 23, 7, 0, 1, tzinfo=KST)), END)
         self.assertEqual(self.interactor._period_end(datetime(2026, 12, 23, 6, 59, tzinfo=KST)).day, 22)

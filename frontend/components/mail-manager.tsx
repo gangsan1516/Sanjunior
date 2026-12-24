@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { BookUser, ChevronDown, ChevronLeft, ChevronRight, Loader2, Mail, PenLine, X } from "lucide-react";
+import { BookUser, ChevronDown, ChevronLeft, ChevronRight, Loader2, Mail, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,7 +94,8 @@ export function adminFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 function formatDate(value: string): string {
-  const date = new Date(value.replace(" ", "T"));
+  // 시간대가 "+00"처럼 분 없이 오면 브라우저가 읽지 못하므로 "+00:00"으로 바꿉니다.
+  const date = new Date(value.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00"));
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
 }
@@ -166,7 +167,7 @@ function MailList({ onReply }: { onReply: (item: InboxDetail) => void }) {
             const open = openId === item.mail_id;
             const detail = details[item.mail_id];
             return (
-              <li key={item.mail_id}>
+              <li key={item.mail_id} className="jarvis-line" style={{ animationDelay: `${0.5 + index * 0.1}s` }}>
                 <button
                   type="button"
                   aria-expanded={open}
@@ -175,7 +176,7 @@ function MailList({ onReply }: { onReply: (item: InboxDetail) => void }) {
                 >
                   <span className="w-8 shrink-0 text-xs text-muted-foreground">{number}</span>
                   <span className="min-w-0 flex-1 truncate font-medium">{item.reply_email || item.subject}</span>
-                  <span className="hidden shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 sm:inline">
+                  <span className="hidden shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs text-emerald-300 sm:inline">
                     {STATUS_LABELS[item.status] ?? item.status}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">{formatDate(item.created_at)}</span>
@@ -331,7 +332,7 @@ function SentList() {
             const open = openId === item.mail_id;
             const detail = details[item.mail_id];
             return (
-              <li key={item.mail_id}>
+              <li key={item.mail_id} className="jarvis-line" style={{ animationDelay: `${0.5 + index * 0.1}s` }}>
                 <button
                   type="button"
                   aria-expanded={open}
@@ -343,7 +344,7 @@ function SentList() {
                     <span className="font-medium">{item.subject}</span>
                     <span className="ml-2 text-xs text-muted-foreground">받는 사람 {item.to_email}</span>
                   </span>
-                  <span className="hidden shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700 sm:inline">
+                  <span className="hidden shrink-0 rounded-full bg-emerald-400/15 px-2 py-0.5 text-xs text-emerald-300 sm:inline">
                     {STATUS_LABELS[item.status] ?? item.status}
                   </span>
                   <span className="shrink-0 text-xs text-muted-foreground">{formatDate(item.created_at)}</span>
@@ -450,7 +451,7 @@ function MailCompose({ initial, onSent }: { initial: Draft; onSent: () => void }
   );
 }
 
-export function MailManager({ initialTo = "", onClose }: { initialTo?: string; onClose: () => void }) {
+export function MailManager({ initialTo }: { initialTo: string }) {
   const [view, setView] = useState<View>(initialTo ? "compose" : "list");
   const [draft, setDraft] = useState<Draft>({ ...EMPTY_DRAFT, to_email: initialTo });
   const [composeKey, setComposeKey] = useState(0);
@@ -462,10 +463,10 @@ export function MailManager({ initialTo = "", onClose }: { initialTo?: string; o
   }
 
   return (
-    <section aria-label="메일 관리" className="mt-4 overflow-hidden rounded-2xl border bg-background shadow-sm">
+    <section aria-label="메일 관리" className="overflow-hidden rounded-xl border">
       <div className="flex flex-wrap items-center gap-2 border-b px-5 py-3">
         <h2 className="mr-2 flex items-center gap-2 text-base font-bold">
-          <Mail aria-hidden="true" className="size-4 text-emerald-600" />
+          <Mail aria-hidden="true" className="size-4 text-cyan-300" />
           메일 관리
         </h2>
         <Button
@@ -500,9 +501,6 @@ export function MailManager({ initialTo = "", onClose }: { initialTo?: string; o
             <BookUser aria-hidden="true" />
             주소록
           </Link>
-        </Button>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label="메일 관리 닫기" className="ml-auto" onClick={onClose}>
-          <X aria-hidden="true" />
         </Button>
       </div>
       {view === "list" ? (

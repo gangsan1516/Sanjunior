@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BriefcaseBusiness, Crown, DoorOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { adminFetch, MailManager, type InboxPage } from "@/components/mail-manager";
+import { MailBriefing } from "@/components/mail-briefing";
+import { adminFetch, type InboxPage } from "@/components/mail-manager";
 import { RestaurantRobot, type RobotLook } from "@/components/restaurant-robot";
 import {
   Bar, Bubble, Chair, Chandeliers, DiningTable, EntrancePlant, FortuneTable, HostDesk, iso, KitchenBack, KitchenPass,
@@ -27,30 +28,30 @@ function readSeenAt(): string | null {
   }
 }
 
-// 직원 명단입니다. 새 에이전트에게 역할을 줄 때 여기에 추가합니다. action이 있으면 눌러서 담당 화면을 엽니다.
+// 직원 명단입니다. 새 에이전트에게 역할을 줄 때 여기에 추가합니다. action이 있으면 눌러서 담당 화면을 엽니다. role은 이름표 둘째 줄에 적는 개발 역할입니다.
 type StaffAction = "game-lab" | "saju" | "mail";
-type StaffSpec = { key: string; title: string; look: RobotLook; accent: string; at: Point; action?: StaffAction };
+type StaffSpec = { key: string; title: string; role?: string; look: RobotLook; accent: string; at: Point; action?: StaffAction };
 
 const KITCHEN_STAFF: StaffSpec[] = [
   { key: "chef", title: "요리 담당", look: "chef", accent: "#dc4a3d", at: [3, 2.5], action: "game-lab" },
   { key: "cook", title: "부주방장", look: "cook", accent: "#f59e0b", at: [4.9, 2.5] },
-  { key: "baker", title: "디저트 담당", look: "baker", accent: "#ec4899", at: [6.8, 2.5] },
+  { key: "baker", title: "디저트 담당", role: "아키텍트", look: "baker", accent: "#ec4899", at: [6.8, 2.5] },
   { key: "dishwasher", title: "설거지 담당", look: "dishwasher", accent: "#3b82f6", at: [8.4, 2] },
 ];
-const PIANIST: StaffSpec = { key: "pianist", title: "연주 담당", look: "pianist", accent: "#a855f7", at: [10.6, 1.6] };
-const SOMMELIER: StaffSpec = { key: "sommelier", title: "와인 담당", look: "sommelier", accent: "#be123c", at: [1.1, 7.2] };
+const PIANIST: StaffSpec = { key: "pianist", title: "연주 담당", role: "오퍼레이터", look: "pianist", accent: "#a855f7", at: [10.6, 1.6] };
+const SOMMELIER: StaffSpec = { key: "sommelier", title: "와인 담당", role: "데이터 관리자", look: "sommelier", accent: "#be123c", at: [1.1, 7.2] };
 const FORTUNE: StaffSpec = { key: "fortune", title: "사주 담당", look: "fortune", accent: "#6366f1", at: [18.5, 7.9], action: "saju" };
 const MAIL: StaffSpec = { key: "mail", title: "메일 담당", look: "mail", accent: "#059669", at: [18.6, 11.6], action: "mail" };
-const HOST: StaffSpec = { key: "host", title: "안내 담당", look: "host", accent: "#0ea5e9", at: [1.5, 11.3] };
+const HOST: StaffSpec = { key: "host", title: "안내 담당", role: "퍼블리셔", look: "host", accent: "#0ea5e9", at: [1.5, 11.3] };
 const SECRETARY: StaffSpec = { key: "secretary", title: "대표 비서", look: "secretary", accent: "#0d9488", at: [14.9, 1.2] };
 const FRONT_STAFF: StaffSpec[] = [
-  { key: "server-3", title: "서빙 담당 3", look: "server", accent: "#8b5cf6", at: [14.7, 9.4] },
-  { key: "manager", title: "지배인", look: "manager", accent: "#b45309", at: [7, 12.8] },
+  { key: "server-3", title: "서빙 담당 3", role: "데브옵스", look: "server", accent: "#8b5cf6", at: [14.7, 9.4] },
+  { key: "manager", title: "지배인", role: "디벨로퍼", look: "manager", accent: "#b45309", at: [7, 12.8] },
 ];
 // 테이블 사이를 오가는 직원입니다. 손님 줄 사이에서 움직이도록 줄마다 따로 그립니다.
 const WALKING_STAFF: StaffSpec[] = [
-  { key: "server-1", title: "서빙 담당", look: "server", accent: "#8b5cf6", at: [3.6, 9.4] },
-  { key: "server-2", title: "서빙 담당 2", look: "server", accent: "#8b5cf6", at: [8.4, 9.4] },
+  { key: "server-1", title: "서빙 담당", role: "데브옵스", look: "server", accent: "#8b5cf6", at: [3.6, 9.4] },
+  { key: "server-2", title: "서빙 담당 2", role: "데브옵스", look: "server", accent: "#8b5cf6", at: [8.4, 9.4] },
 ];
 
 // 테이블마다 의자가 두 개 있고, guests에 넣은 손님만 앉습니다. title을 넣으면 그 손님에게 역할 이름표가 붙습니다.
@@ -140,7 +141,9 @@ export function AgentRestaurant() {
   const [mailCount, setMailCount] = useState<number | null>(null);
   const [mailOpen, setMailOpen] = useState(composeTo !== "");
   const [mailError, setMailError] = useState<string | null>(null);
-  const [latestMailAt, setLatestMailAt] = useState<string | null>(null);
+  const [inbox, setInbox] = useState<InboxPage | null>(null);
+  // 메일 담당을 눌렀을 때 머리 위에 있던 숫자입니다. 숫자를 지운 뒤에도 자비스가 몇 건인지 말합니다.
+  const [reportedCount, setReportedCount] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -150,7 +153,7 @@ export function AgentRestaurant() {
       .then((response) => {
         if (!active) return;
         setMailCount(response.new_count);
-        setLatestMailAt(response.items[0]?.created_at ?? null);
+        setInbox(response);
       })
       .catch((reason: unknown) => {
         if (active) setMailError(reason instanceof Error ? reason.message : "메일을 확인하지 못했습니다.");
@@ -188,7 +191,9 @@ export function AgentRestaurant() {
   // 메일 관리를 열면 지금까지 온 메일을 확인한 것으로 보고 숫자를 지웁니다.
   function openMail() {
     setMailOpen(true);
+    setReportedCount(mailCount);
     setMailCount(0);
+    const latestMailAt = inbox?.items[0]?.created_at;
     if (latestMailAt) {
       try {
         localStorage.setItem(MAIL_SEEN_KEY, latestMailAt);
@@ -214,6 +219,7 @@ export function AgentRestaurant() {
             look={spec.look}
             accent={spec.accent}
             label={spec.title}
+            role={spec.role}
             smiling={greeting}
             badge={spec.action === "mail" ? (mailCount ?? 0) : 0}
             onSelect={action?.onSelect}
@@ -303,7 +309,15 @@ export function AgentRestaurant() {
           </div>
         </div>
       </div>
-      {mailOpen && <MailManager initialTo={composeTo} onClose={() => setMailOpen(false)} />}
+      {mailOpen && (
+        <MailBriefing
+          inbox={inbox}
+          newCount={reportedCount ?? inbox?.new_count ?? 0}
+          failed={mailError !== null}
+          initialTo={composeTo}
+          onClose={() => setMailOpen(false)}
+        />
+      )}
     </section>
   );
 }

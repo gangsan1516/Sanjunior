@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { DevReportPanel } from "@/components/dev-report-panel";
@@ -18,7 +18,7 @@ const LAB_STYLE = `
 .gl-scene .gl-float { animation: gl-float 3s ease-in-out infinite; }
 .gl-scene .gl-type { animation: gl-type .4s steps(2) infinite; }
 .gl-scene .gl-scan { animation: gl-scan 4s ease-in-out infinite; }
-.gl-scene .gl-duet:hover .gl-ring, .gl-scene .gl-duet:focus-visible .gl-ring { opacity: 1; }
+.gl-scene .gl-press:hover .gl-ring, .gl-scene .gl-press:focus-visible .gl-ring { opacity: 1; }
 @keyframes gl-spin { to { transform: rotate(360deg); } }
 @keyframes gl-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
 @keyframes gl-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
@@ -27,10 +27,24 @@ const LAB_STYLE = `
 @media (prefers-reduced-motion: reduce) { .gl-scene * { animation: none !important; } }
 `;
 
-// 벽 가운데의 동력로입니다.
-function Reactor() {
+function pressKey(event: KeyboardEvent<SVGGElement>, action: () => void) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  event.preventDefault();
+  action();
+}
+
+// 벽 가운데의 동력로입니다. 누르면 자비스의 개발 보고서가 나옵니다.
+function Reactor({ onOpen }: { onOpen: () => void }) {
   return (
-    <g transform="translate(500 165)">
+    <g
+      transform="translate(500 165)"
+      role="button"
+      tabIndex={0}
+      aria-label="동력로. 누르면 지난밤 개발 보고서 열기"
+      className="gl-press cursor-pointer outline-none"
+      onClick={onOpen}
+      onKeyDown={(event) => pressKey(event, onOpen)}
+    >
       <circle r={150} fill="url(#gl-glow)" className="gl-pulse" />
       <circle r={96} fill="#0b1a30" stroke="#334a6b" strokeWidth={8} />
       <circle className="gl-spin" r={80} fill="none" stroke={CYAN} strokeWidth={9} strokeDasharray="36 14.26" />
@@ -38,6 +52,8 @@ function Reactor() {
       <circle r={46} fill="#0e2a47" stroke={CYAN} strokeWidth={2} />
       <polygon points="0,-32 28,16 -28,16" fill="none" stroke={CYAN} strokeWidth={5} strokeLinejoin="round" />
       <circle className="gl-pulse" r={14} fill="#ecfeff" />
+      <circle className="gl-ring" r={104} fill="none" stroke="#fde68a" strokeWidth={4} opacity={0} />
+      <text y={132} textAnchor="middle" fontSize={15} fontWeight={800} fill="#a5f3fc">눌러서 보고서 열기</text>
     </g>
   );
 }
@@ -130,21 +146,8 @@ function NameTag({ y, text, color }: { y: number; text: string; color: string })
 }
 
 export function GameLab() {
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [called, setCalled] = useState(false);
-
-  function hearReport() {
-    setCalled(true);
-    panelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    panelRef.current?.focus({ preventScroll: true });
-  }
-
-  function handleKey(event: KeyboardEvent<SVGGElement>) {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      hearReport();
-    }
-  }
+  const [reportOpen, setReportOpen] = useState(false);
+  const hearReport = () => setReportOpen(true);
 
   return (
     <section aria-label="게임 개발실" className="mx-auto w-full max-w-5xl px-4 py-6">
@@ -205,7 +208,7 @@ export function GameLab() {
           </g>
           <line x1={0} y1={360} x2={1000} y2={360} stroke={CYAN} strokeWidth={3} className="gl-pulse" />
 
-          <Reactor />
+          <Reactor onOpen={hearReport} />
           <SuitPod x={26} main="#b91c1c" trim="#fbbf24" />
           <SuitPod x={126} main="#475569" trim="#cbd5e1" />
           <SuitPod x={226} main="#1d4ed8" trim="#fbbf24" />
@@ -277,9 +280,9 @@ export function GameLab() {
             role="button"
             tabIndex={0}
             aria-label="에이전트 듀엣에게 지난밤 개발 보고 받기"
-            className="gl-duet cursor-pointer outline-none"
+            className="gl-press cursor-pointer outline-none"
             onClick={hearReport}
-            onKeyDown={handleKey}
+            onKeyDown={(event) => pressKey(event, hearReport)}
           >
             <ellipse className="gl-ring" cx={776} cy={540} rx={104} ry={20} fill="none" stroke="#fde68a" strokeWidth={3} opacity={0} />
             <g transform="translate(722 540)">
@@ -293,7 +296,7 @@ export function GameLab() {
               <polygon points="-10,17 10,17 0,29" fill="#fff" stroke="#22d3ee" strokeWidth={2} />
               <rect x={-9} y={13} width={18} height={5} fill="#fff" />
               <text y={5} textAnchor="middle" fontSize={15} fontWeight={800} fill="#0e7490">
-                {called ? "보고드리겠습니다, 대표님!" : "눌러서 지난밤 보고 받기"}
+                {reportOpen ? "보고드리겠습니다, 대표님!" : "눌러서 지난밤 보고 받기"}
               </text>
             </g>
             <g transform="translate(776 574)">
@@ -302,9 +305,7 @@ export function GameLab() {
           </g>
         </svg>
       </div>
-      <div ref={panelRef} tabIndex={-1} className="scroll-mt-20 outline-none">
-        <DevReportPanel />
-      </div>
+      <DevReportPanel open={reportOpen} onOpenChange={setReportOpen} />
     </section>
   );
 }

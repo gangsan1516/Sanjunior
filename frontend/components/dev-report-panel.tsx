@@ -2,9 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, Save, Send } from "lucide-react";
+import { DevReportHologram, JARVIS_STYLE, JarvisCore, speechOf } from "@/components/jarvis";
 import { adminFetch } from "@/components/mail-manager";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -14,7 +16,14 @@ type DevReportSettings = {
   is_enabled: boolean;
 };
 
-type DevReport = {
+type DevReportSection = {
+  section_key: "working" | "broken" | "next_step" | "evidence";
+  title: string;
+  count: number;
+  lines: { text: string; url: string | null }[];
+};
+
+export type DevReport = {
   report_id: number;
   report_date: string;
   trigger_key: "schedule" | "manual";
@@ -22,17 +31,17 @@ type DevReport = {
   repository: string;
   to_email: string;
   message: string;
+  sections: DevReportSection[];
   error_message: string | null;
   created_at: string;
 };
 
-type DevReportList = {
+export type DevReportList = {
   items: DevReport[];
 };
 
 const TRIGGER_LABELS: Record<DevReport["trigger_key"], string> = { schedule: "아침 7시 예약", manual: "직접 실행" };
 const STATUS_LABELS: Record<DevReport["status_key"], string> = { running: "작성 중", sent: "메일 보냄", failed: "메일 실패" };
-const SECTION_TITLES = ["되는 것", "안 되는 것", "다음 할 일", "근거"];
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Seoul" });
@@ -40,32 +49,6 @@ function formatDate(value: string): string {
 
 function errorText(reason: unknown): string {
   return reason instanceof Error ? reason.message : "요청을 처리하지 못했습니다.";
-}
-
-function ReportMessage({ message }: { message: string }) {
-  return (
-    <div className="space-y-1 text-sm leading-6 break-words">
-      {message.split("\n").map((line, index) =>
-        SECTION_TITLES.includes(line) ? (
-          <h4 key={index} className="pt-3 font-bold first:pt-0">
-            {line}
-          </h4>
-        ) : (
-          <p key={index}>
-            {line.split(/(https:\/\/github\.com\/\S+)/).map((part, partIndex) =>
-              part.startsWith("https://github.com/") ? (
-                <a key={partIndex} href={part} target="_blank" rel="noreferrer" className="break-all text-primary underline underline-offset-4">
-                  {part}
-                </a>
-              ) : (
-                part
-              ),
-            )}
-          </p>
-        ),
-      )}
-    </div>
-  );
 }
 
 function SettingsForm({ initial }: { initial: DevReportSettings }) {
@@ -150,7 +133,8 @@ function SettingsForm({ initial }: { initial: DevReportSettings }) {
   );
 }
 
-export function DevReportPanel() {
+/** 보고 설정과 저장된 보고 목록입니다. open이면 보고서가 홀로그램 창으로 나옵니다. */
+export function DevReportPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [settings, setSettings] = useState<DevReportSettings | null>(null);
   const [reports, setReports] = useState<DevReport[] | null>(null);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -191,75 +175,86 @@ export function DevReportPanel() {
   }
 
   const selected = reports?.find((report) => report.report_id === openId) ?? reports?.[0];
+  const speech = running
+    ? "대표님, 새 보고를 만들고 있습니다."
+    : reports
+      ? `대표님, ${speechOf(selected)}`
+      : error
+        ? "보고를 불러오지 못했습니다."
+        : "지난밤 개발 보고를 준비하고 있습니다.";
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <section aria-label="지난밤 개발 보고" className="min-w-0 rounded-2xl border bg-card p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold">지난밤 개발 보고</h2>
-          <Button type="button" size="sm" onClick={() => void runNow()} disabled={running || !settings}>
-            {running ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
-            {running ? "보고 만드는 중" : "지금 실행하고 메일 보내기"}
-          </Button>
-        </div>
-        {error && (
-          <p role="alert" className="mt-3 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        {!reports && !error && (
-          <p role="status" className="mt-4 text-sm text-muted-foreground">
-            보고를 불러오는 중입니다.
-          </p>
-        )}
-        {reports && !selected && <p className="mt-4 text-sm text-muted-foreground">아직 저장된 보고가 없습니다.</p>}
-        {selected && (
-          <article className="mt-4">
-            <h3 className="font-bold">[개발 보고] {selected.report_date}</h3>
-            <p className="mt-1 mb-4 text-sm break-words text-muted-foreground">
-              {selected.repository}, {TRIGGER_LABELS[selected.trigger_key]}, {STATUS_LABELS[selected.status_key]} (
-              {selected.to_email})
-            </p>
-            {selected.error_message && (
-              <p role="alert" className="mb-3 text-sm text-destructive">
-                {selected.error_message}
-              </p>
-            )}
-            <ReportMessage message={selected.message} />
-          </article>
-        )}
+    <div className="mt-6 grid items-start gap-6 md:grid-cols-2">
+      {error && !open && (
+        <p role="alert" className="text-sm text-destructive md:col-span-2">
+          {error}
+        </p>
+      )}
+      <section aria-label="보고 설정" className="rounded-2xl border bg-card p-5">
+        <h2 className="mb-4 text-lg font-bold">보고 설정</h2>
+        {settings ? <SettingsForm initial={settings} /> : <p className="text-sm text-muted-foreground">설정을 기다리는 중입니다.</p>}
+        <p className="mt-4 text-sm text-muted-foreground">
+          전날 18시부터 당일 7시까지 기본 브랜치의 커밋과 PR, 문제를 읽기만 합니다. 코드 수정, 병합, 배포는 하지 않습니다.
+        </p>
       </section>
-      <div className="min-w-0 space-y-6">
-        <section aria-label="보고 설정" className="rounded-2xl border bg-card p-5">
-          <h2 className="mb-4 text-lg font-bold">보고 설정</h2>
-          {settings ? <SettingsForm initial={settings} /> : <p className="text-sm text-muted-foreground">설정을 기다리는 중입니다.</p>}
-          <p className="mt-4 text-sm text-muted-foreground">
-            전날 18시부터 당일 7시까지 기본 브랜치의 커밋과 PR, 문제를 읽기만 합니다. 코드 수정, 병합, 배포는 하지 않습니다.
-          </p>
+      {reports && reports.length > 0 && (
+        <section aria-label="저장된 보고" className="rounded-2xl border bg-card p-5">
+          <h2 className="mb-3 text-lg font-bold">저장된 보고</h2>
+          <ul className="space-y-1">
+            {reports.map((report) => (
+              <li key={report.report_id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenId(report.report_id);
+                    onOpenChange(true);
+                  }}
+                  className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-muted"
+                >
+                  <span className="block">{report.report_date}</span>
+                  <span className="block text-muted-foreground">
+                    {formatDate(report.created_at)} {STATUS_LABELS[report.status_key]}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
-        {reports && reports.length > 0 && (
-          <section aria-label="저장된 보고" className="rounded-2xl border bg-card p-5">
-            <h2 className="mb-3 text-lg font-bold">저장된 보고</h2>
-            <ul className="space-y-1">
-              {reports.map((report) => (
-                <li key={report.report_id}>
-                  <button
-                    type="button"
-                    aria-pressed={report.report_id === selected?.report_id}
-                    onClick={() => setOpenId(report.report_id)}
-                    className="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-muted aria-pressed:bg-muted aria-pressed:font-semibold"
-                  >
-                    <span className="block">{report.report_date}</span>
-                    <span className="block text-muted-foreground">
-                      {formatDate(report.created_at)} {STATUS_LABELS[report.status_key]}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+      )}
+      <Dialog
+        open={open}
+        onOpenChange={(isOpen) => {
+          // 닫으면 고른 날짜를 잊고, 다음에는 다시 최신 보고부터 보여 줍니다.
+          if (!isOpen) setOpenId(null);
+          onOpenChange(isOpen);
+        }}
+      >
+        <DialogContent className="jarvis dark max-h-[88vh] grid-rows-[auto_auto_minmax(0,1fr)] sm:max-w-3xl">
+          <DialogHeader className="flex-row items-center gap-4 pr-8 text-left">
+            <style>{JARVIS_STYLE}</style>
+            <JarvisCore />
+            <div className="grid min-w-0 gap-1.5">
+              <DialogTitle className="tracking-widest text-cyan-300">자비스의 지난밤 개발 보고</DialogTitle>
+              <p role="status" className="text-base leading-relaxed font-medium break-words">
+                <span key={speech} className="jarvis-speech block">{speech}</span>
+              </p>
+              <DialogDescription className="text-xs break-words">
+                {selected
+                  ? `${selected.repository}, ${TRIGGER_LABELS[selected.trigger_key]}, ${STATUS_LABELS[selected.status_key]} (${selected.to_email})`
+                  : "개발 보고는 관리자만 볼 수 있습니다."}
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+          <div className="grid justify-items-end gap-2">
+            <Button type="button" size="sm" onClick={() => void runNow()} disabled={running || !settings}>
+              {running ? <Loader2 aria-hidden="true" className="animate-spin" /> : <Send aria-hidden="true" />}
+              {running ? "보고 만드는 중" : "지금 실행하고 메일 보내기"}
+            </Button>
+            {error && <p role="alert" className="justify-self-start text-sm text-destructive">{error}</p>}
+          </div>
+          <div className="overflow-y-auto p-1">{selected && <DevReportHologram key={selected.report_id} report={selected} />}</div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

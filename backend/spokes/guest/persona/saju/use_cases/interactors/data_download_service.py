@@ -23,7 +23,7 @@ class DataDownloadService:
             raise ValueError(".env 파일에서 KASI_API_KEY를 찾을 수 없습니다.")
         self.url = "https://apis.data.go.kr/B090041/openapi/service/LrsrCldInfoService/getLunCalInfo"
 
-        self.data_dir = Path(__file__).resolve().parent
+        self.data_dir = Path(__file__).resolve().parent.parent.parent / "data"
         self.data_dir.mkdir(parents=True, exist_ok=True)
 
     def _fetch_month_with_retry(

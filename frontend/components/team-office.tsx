@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { Point } from "@/components/agent-restaurant";
-import { TeamRobot, type ColorKey } from "@/components/team-member";
 
 // 위에서 내려다본 평면 사무실의 방과 가구입니다. 좌표는 모두 화면 좌표입니다.
 export type OfficeTheme = { floor: string; line: string; wall: string; accent: string };
@@ -58,57 +57,62 @@ function OfficeChair({ x, y }: { x: number; y: number }) {
   );
 }
 
-/** 책상입니다. (x, y)는 책상 뒤쪽 모서리의 가운데이고, 앉은 로봇의 위치와 같습니다. */
-function Desk({ x, y }: { x: number; y: number }) {
+/** 내 책상의 모니터입니다. 누르면 자비스가 나옵니다. 좌표는 책상 기준입니다. */
+function JarvisMonitor({ onOpen }: { onOpen: () => void }) {
+  return (
+    <g
+      role="button"
+      tabIndex={0}
+      aria-label="내 모니터. 누르면 자비스 부르기"
+      className="group cursor-pointer outline-none"
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        onOpen();
+      }}
+    >
+      <rect x={-84} y={-50} width={62} height={60} fill="transparent" />
+      <rect
+        x={-70}
+        y={-39}
+        width={48}
+        height={39}
+        rx={5}
+        fill="#22d3ee"
+        opacity={0.4}
+        className="group-hover:opacity-100 group-focus-visible:opacity-100"
+      />
+      <rect x={-67} y={-36} width={42} height={33} rx={3} fill="#1e293b" />
+      <rect x={-63} y={-32} width={34} height={25} fill="#06263a" />
+      <g transform="translate(-50 -19.5)" fill="none" stroke="#22d3ee">
+        <circle r={9.5} strokeWidth={1.5} strokeDasharray="12 3" />
+        <circle r={6} strokeWidth={2} strokeDasharray="2 2" />
+        <circle r={2.5} fill="#ecfeff" />
+      </g>
+    </g>
+  );
+}
+
+/** 책상입니다. onOpenJarvis가 있으면(내 책상이면) 모니터를 눌러 자비스를 부를 수 있습니다. (x, y)는 책상 뒤쪽 모서리의 가운데이고, 앉은 로봇의 위치와 같습니다. */
+function Desk({ x, y, onOpenJarvis }: { x: number; y: number; onOpenJarvis?: () => void }) {
   return (
     <g transform={`translate(${x} ${y})`}>
       <OfficeChair x={0} y={0} />
       <rect x={-70} y={-4} width={140} height={30} rx={4} fill={WOOD} stroke={EDGE} strokeWidth={2} />
       <rect x={-66} y={26} width={132} height={20} fill={WOOD_DARK} stroke={EDGE} strokeWidth={2} />
       <rect x={-50} y={-2} width={10} height={10} fill="#334155" />
-      <rect x={-67} y={-36} width={42} height={34} rx={3} fill="#1e293b" />
-      <rect x={-63} y={-32} width={34} height={25} fill="#38bdf8" />
-      <path d="M-59 -25 H-41 M-59 -19 H-35 M-59 -13 H-46" stroke="#e0f2fe" strokeWidth={2} />
+      {onOpenJarvis ? (
+        <JarvisMonitor onOpen={onOpenJarvis} />
+      ) : (
+        <>
+          <rect x={-67} y={-36} width={42} height={34} rx={3} fill="#1e293b" />
+          <rect x={-63} y={-32} width={34} height={25} fill="#38bdf8" />
+          <path d="M-59 -25 H-41 M-59 -19 H-35 M-59 -13 H-46" stroke="#e0f2fe" strokeWidth={2} />
+        </>
+      )}
       <rect x={-20} y={8} width={34} height={9} rx={2} fill="#cbd5e1" />
       <rect x={40} y={2} width={18} height={14} fill="#fff" stroke="#94a3b8" transform="rotate(8 49 9)" />
-    </g>
-  );
-}
-
-/** 사무실마다 한 명씩 있는 비서입니다. 책상 앞에 명패가 있고, onOpen이 있으면(내 비서이면) 눌러서 메일을 볼 수 있습니다. */
-function Secretary({ x, y, color, accent, onOpen }: { x: number; y: number; color: ColorKey; accent: string; onOpen?: () => void }) {
-  return (
-    <g
-      transform={`translate(${x} ${y})`}
-      role={onOpen ? "button" : undefined}
-      tabIndex={onOpen ? 0 : undefined}
-      aria-label={onOpen ? "내 비서. 누르면 내 메일 보고 쓰기" : undefined}
-      className={onOpen ? "group cursor-pointer outline-none" : undefined}
-      onClick={onOpen}
-      onKeyDown={
-        onOpen &&
-        ((event) => {
-          if (event.key !== "Enter" && event.key !== " ") return;
-          event.preventDefault();
-          onOpen();
-        })
-      }
-    >
-      {onOpen && <rect x={-70} y={-92} width={140} height={138} fill="transparent" />}
-      <g className="tw-nod">
-        <g transform="translate(0 12)">
-          <TeamRobot color={color} accessory="glasses" working />
-          <path d="M0 -44 L-9 -49 V-39 Z M0 -44 L9 -49 V-39 Z" fill={accent} />
-        </g>
-      </g>
-      <rect x={-26} y={27} width={52} height={18} rx={3} fill="#fff" stroke={accent} strokeWidth={1.5} />
-      <text y={41} textAnchor="middle" fontSize={14} fontWeight={800} fill={accent}>비서</text>
-      {onOpen && (
-        <g transform="translate(46 -46)">
-          <circle r={18} fill="#fff" stroke={accent} strokeWidth={2.5} className="group-hover:fill-amber-100 group-focus-visible:fill-blue-200" />
-          <path d="M-9 -6 H9 V7 H-9 Z M-9 -6 L0 2 L9 -6" fill="none" stroke={accent} strokeWidth={2} strokeLinejoin="round" />
-        </g>
-      )}
     </g>
   );
 }
@@ -253,9 +257,12 @@ export function Outside({ width, top, height, gateOpen }: { width: number; top: 
   );
 }
 
-/** 사무실 안에서 책상에 앉은 로봇의 위치입니다. mirrored는 오른쪽에 있는 사무실입니다. */
-export function deskSeat([x, y]: Point, mirrored: boolean): Point {
-  return [x + (mirrored ? OFFICE_WIDTH - 180 : 180), y + 212];
+// 책상은 사무실 가운데에 있습니다.
+const DESK: Point = [OFFICE_WIDTH / 2, 206];
+
+/** 사무실 안에서 책상에 앉은 로봇의 위치입니다. */
+export function deskSeat([x, y]: Point): Point {
+  return [x + DESK[0], y + DESK[1]];
 }
 
 /** 팀원 한 명의 사무실입니다. */
@@ -264,15 +271,13 @@ export function Office({
   name,
   theme,
   mirrored,
-  secretaryColor,
-  onOpenMail,
+  onOpenJarvis,
 }: {
   at: Point;
   name: string;
   theme: OfficeTheme;
   mirrored: boolean;
-  secretaryColor: ColorKey;
-  onOpenMail?: () => void;
+  onOpenJarvis?: () => void;
 }) {
   // 왼쪽 사무실 기준 위치를 오른쪽 사무실에서는 좌우로 뒤집습니다.
   const place = (x: number, width = 0) => (mirrored ? OFFICE_WIDTH - x - width : x);
@@ -285,9 +290,7 @@ export function Office({
         {name}
       </text>
       <Bookshelf x={place(16, 58)} y={84} />
-      <Desk x={place(180)} y={212} />
-      <Desk x={place(345)} y={176} />
-      <Secretary x={place(345)} y={176} color={secretaryColor} accent={theme.accent} onOpen={onOpenMail} />
+      <Desk x={DESK[0]} y={DESK[1]} onOpenJarvis={onOpenJarvis} />
       <PottedPlant x={place(438)} y={122} />
       <PottedPlant x={place(40)} y={306} />
       <Sofa x={place(210, 130)} y={272} color={theme.line} shade={theme.accent} />
